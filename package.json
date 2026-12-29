@@ -1,8 +1,10 @@
 {
   "name": "maple-boss-widget",
-  "version": "1.2.3",
-  "description": "Maple Boss Calendar TEST",
-  "author": "bihyes2",
+  "version": "1.2.4",
+  "description": "보스 일정 캘린더 테스트판",
+  "author": {
+    "name": "X @S2_Bihye"
+  },
   "main": "main.js",
   "dependencies": {
     "electron-updater": "^6.6.2"
@@ -13,7 +15,7 @@
   },
   "build": {
     "appId": "com.bihyes.bosswidget",
-    "productName": "Maple Boss Calendar",
+    "productName": "보스 일정 캘린더",
     "files": [
       "calendar.html",
       "calendar.png",
@@ -21,14 +23,20 @@
       "preload.js"
     ],
     "extraResources": [
-      "position.exe"
+      "position.exe",
+      {
+        "from": "app.ico",
+        "to": "calendar-124.ico"
+      }
     ],
     "nsis": {
       "artifactName": "BossCalendarSetup.exe",
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "installerIcon": "app.ico",
       "uninstallerIcon": "app.ico",
-      "installerHeaderIcon": "app.ico"
+      "installerHeaderIcon": "app.ico",
+      "shortcutName": "보스 일정 캘린더",
+      "uninstallDisplayName": "보스 일정 캘린더"
     },
     "publish": [
       {
@@ -39,6 +47,7 @@
     ],
     "win": {
       "icon": "app.ico"
-    }
+    },
+    "copyright": "X @S2_Bihye"
   }
 }
