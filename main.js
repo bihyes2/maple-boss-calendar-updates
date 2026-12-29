@@ -1,9 +1,9 @@
 'use strict'
-const {app,BrowserWindow,Tray,Menu,screen,ipcMain,dialog,nativeImage}=require('electron')
+const {app,BrowserWindow,Tray,Menu,screen,ipcMain,dialog,shell,nativeImage}=require('electron')
 const fs=require('node:fs'),path=require('node:path')
 const {execFile}=require('node:child_process')
-const title='메이플 보스 일정'
-app.setName('MapleBossWidget')
+const title='보스 일정 캘린더'
+app.setName(title)
 fs.mkdirSync(path.join(app.getPath('appData'),'MapleBossWidget'),{recursive:true})
 app.setPath('userData',path.join(app.getPath('appData'),'MapleBossWidget'))
 app.setAppUserModelId('com.bihyes.bosswidget')
@@ -52,7 +52,36 @@ function syncWindow(){
 function settings(){
  return {...pref,startup:app.getLoginItemSettings({path:process.execPath}).openAtLogin}
 }
+function migrateDesktop(){
+ if(process.platform!=='win32'||!app.isPackaged)return
+ const desktop=app.getPath('desktop'),current=path.join(desktop,title+'.lnk')
+ const old=path.join(desktop,'Maple Boss Calendar.lnk')
+ const oldExe=path.join(path.dirname(process.execPath),'Maple Boss Calendar.exe')
+ const icon=path.join(process.resourcesPath,'calendar-124.ico')
+ const equal=(a,b)=>path.resolve(a).toLowerCase()===path.resolve(b).toLowerCase()
+ function ours(file){
+   if(!fs.existsSync(file))return false
+   const link=shell.readShortcutLink(file)
+   return equal(link.target,oldExe)||equal(link.target,process.execPath)
+ }
+ if(app.getLoginItemSettings({path:oldExe}).openAtLogin){
+   app.setLoginItemSettings({openAtLogin:true,path:process.execPath})
+ }
+ if(!fs.existsSync(icon))return
+ const previous=ours(old)
+ if(fs.existsSync(current)){
+   if(!ours(current))return
+   const link=shell.readShortcutLink(current)
+   if(link.icon&&equal(link.icon,icon)&&equal(link.target,process.execPath)&&!previous)return
+ }else if(!previous)return
+ const ok=shell.writeShortcutLink(current,fs.existsSync(current)?'update':'create',{
+   target:process.execPath,cwd:path.dirname(process.execPath),icon,iconIndex:0,
+   description:title+' · X @S2_Bihye',appUserModelId:'com.bihyes.bosswidget'
+ })
+ if(ok&&previous&&ours(current)&&ours(old))shell.trashItem(old).catch(console.warn)
+}
 function setup(){
+ try{migrateDesktop()}catch(e){console.warn(e.message)}
  const image=nativeImage.createFromPath(path.join(__dirname,'calendar.png'))
  win=new BrowserWindow({...fit(pref),title,icon:image,show:false,frame:false,transparent:true,backgroundColor:'#00000000',resizable:true,minWidth:760,minHeight:560,maximizable:false,fullscreenable:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}})
  win.setMenu(null)
