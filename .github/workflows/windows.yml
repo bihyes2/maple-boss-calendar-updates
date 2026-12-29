@@ -62,4 +62,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          gh release create "v$version" dist/BossCalendarSetup.exe dist/BossCalendarSetup.exe.blockmap dist/latest.yml --target $env:GITHUB_SHA --title "보스 일정 캘린더 $version (정식 배포)" --notes "배포자 X @S2_Bihye · Windows 11 x64 정식 배포 · 익스트림 림보·발드릭스 추가 및 보스 아이콘·난이도 버튼 적용 · BossCalendarSetup.exe 설치"
+          gh release create "v$version" dist/BossCalendarSetup.exe dist/BossCalendarSetup.exe.blockmap dist/latest.yml --target $env:GITHUB_SHA --title "보스 일정 캘린더 $version (정식 배포)" --notes "배포자 X @S2_Bihye · Windows 11 x64 정식 배포 · 일정 선택 목록에서 보스 7종 제외 및 6열 배치 · BossCalendarSetup.exe 설치"
