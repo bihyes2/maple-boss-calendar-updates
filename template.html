@@ -68,9 +68,20 @@ header,#grid,#tip{zoom:var(--scale)}
 #grid .slot .icon img{position:absolute;inset:0}
 #grid .slot .icon b{bottom:-2px;right:-1px;min-width:10px;padding:0 1px;font:bold 9px/10px Arial;letter-spacing:-.3px}
 #grid .slot .icon.EX b{font-size:8px}
+html{background:transparent!important;clip-path:inset(0 round 17px)}
+body{clip-path:inset(0 round 17px)}
+#grid{grid-template-rows:max-content;grid-auto-rows:auto}
+#grid.week{grid-template-rows:max-content minmax(min-content,1fr)}
+.prefLine{display:flex;align-items:center;gap:10px;white-space:nowrap;margin:6px 0;font-size:13px}
+.prefLine #bg{width:74px;flex:none}
+.prefLine #opacity{flex:1;min-width:60px;accent-color:var(--lav)}
+.prefLine #level{width:40px}
+.prefLine button[aria-pressed=true]{background:var(--lav);color:#17152e}
+.foot{justify-content:space-between;border-top:1px solid #454967;padding-top:12px;margin-bottom:0}
+.foot small{font-size:12px;color:#bfc6dd}
 </style>
-<header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="updateCheck" title="새 버전 확인">업데이트 확인</button><button id="prefs" title="환경설정">⚙</button></div></header>
-<div id="frame"><main id="grid"></main></div><div id="tip"><span>날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</span><div id="order" role="group" aria-label="일정 정렬"><button id="byChar">캐릭터별</button><button id="byTime">시간대별</button></div></div>
+<header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
+<div id="frame"><main id="grid"></main></div><div id="tip"><div id="order" role="group" aria-label="일정 정렬"><button id="byChar">캐릭터별</button><button id="byTime">시간대별</button></div></div>
 <dialog id="modal"></dialog><div id="toast"></div><script>
 const bosses=__CATALOG__
 const $=id=>document.getElementById(id),pad=v=>String(v).padStart(2,'0'),key='maple-boss-calendar-v1'
@@ -78,9 +89,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const date=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),local=s=>new Date(s+'T12:00:00'),shift=(s,n)=>{let d=local(s);d.setDate(d.getDate()+n);return date(d)},thu=s=>shift(s,-((local(s).getDay()+3)%7)),now=()=>date(new Date()),id=()=>crypto.randomUUID()
 const modal=$('modal'),colors=['#ffb4d6','#8adddf','#ccb6ff','#ffd194','#abe0aa']
 const hide=document.createElement('button')
-hide.textContent='─';hide.title='트레이로 숨기기';hide.onclick=()=>window.widget.hide()
-$('updateCheck').onclick=()=>window.widget.checkUpdate()
-window.widget.onUpdateStatus(label=>{$('updateCheck').textContent=label})
+hide.textContent='×';hide.title='닫기';hide.setAttribute('aria-label','닫기');hide.onclick=()=>window.widget.closeApp()
+let updateStatus='업데이트 확인'
+window.widget.onUpdateStatus(label=>{updateStatus=label;if($('updateCheck'))$('updateCheck').textContent=label})
 $('prefs').after(hide)
 document.querySelector('h1').title='여기를 드래그해 이동하세요'
 let focusDay=now(),week=false,bell=0,db={items:[],over:{},done:{},colors:{},pin:false},toastTimer,broken=false
@@ -95,9 +106,11 @@ function instance(item,start){
  return thu(item.date)===start?item:null
 }
 function onDay(s){return db.items.map(i=>instance(i,thu(s))).filter(a=>a&&a.date===s).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
+const weekStart=s=>db.sunday?shift(s,-local(s).getDay()):thu(s)
+const weekdays=()=>db.sunday?'일월화수목금토':'목금토일월화수'
 function limits(){
  const d=local(focusDay),first=date(new Date(d.getFullYear(),d.getMonth(),1,12)),last=date(new Date(d.getFullYear(),d.getMonth()+1,0,12))
- return week?[thu(focusDay),shift(thu(focusDay),6)]:[thu(first),shift(thu(last),6)]
+ return week?[weekStart(focusDay),shift(weekStart(focusDay),6)]:[weekStart(first),shift(weekStart(last),6)]
 }
 const diff={N:'노말',H:'하드',EX:'익스트림',C:'카오스',E:'이지'}
 function icon(v,action='',done=false){
@@ -124,11 +137,11 @@ function render(){
  const [a,z]=limits()
  $('caption').textContent=week?a.slice(5).replace('-','.')+' ~ '+z.slice(5).replace('-','.'):focusDay.slice(0,4)+'년 '+Number(focusDay.slice(5,7))+'월'
  $('month').classList.toggle('on',!week);$('week').classList.toggle('on',week)
- const cls=i=>i===2?'sat':i===3?'sun':''
- let html=[...'목금토일월화수'].map((v,i)=>'<div class="weekday '+cls(i)+'">'+v+'</div>').join('')
+ const cls=i=>weekdays()[i]==='토'?'sat':weekdays()[i]==='일'?'sun':''
+ let html=[...weekdays()].map((v,i)=>'<div class="weekday '+cls(i)+'">'+v+'</div>').join('')
  for(let s=a;s<=z;s=shift(s,1)){
  const groups=dayGroups(s)
- html+='<div class="day '+(s===now()?'today ':'')+(!week&&s.slice(0,7)!==focusDay.slice(0,7)?'dim':'')+'" data-date="'+s+'"><button class="date '+cls((local(s).getDay()+3)%7)+'">'+Number(s.slice(-2))+(s===now()?'<span>오늘</span>':'')+'<i>＋</i></button>'
+ html+='<div class="day '+(s===now()?'today ':'')+(!week&&s.slice(0,7)!==focusDay.slice(0,7)?'dim':'')+'" data-date="'+s+'"><button class="date '+cls((local(s).getDay()+(db.sunday?0:3))%7)+'">'+Number(s.slice(-2))+(s===now()?'<span>오늘</span>':'')+'<i>＋</i></button>'
  for(const [char,items] of groups){
  html+='<div class="group" style="--tone:'+db.colors[char]+'">'
  for(const item of items){
@@ -147,7 +160,7 @@ function theme(){
 }
 function size(){
  document.body.style.setProperty('--scale',Math.max(.8,Math.min(1.45,innerWidth/980,innerHeight/740)))
- window.widget.layout(0,!!db.pin)
+ window.widget.layout(week,!!db.pin)
 }
 $('grid').onclick=e=>{
  const el=e.target.closest('[data-date]');if(!el)return
@@ -192,7 +205,7 @@ function setupPickers(time){
  }
  function toggle(open){
  picker.hidden=!open;pick.setAttribute('aria-expanded',String(open))
- if(open)fill(thu(now()))
+ if(open)fill(weekStart(now()))
  }
  function choose(v){day.value=v;pick.textContent=v;toggle(false);pick.focus()}
  pick.onclick=()=>toggle(picker.hidden)
@@ -213,9 +226,9 @@ function edit(s,existing,template){
  '<label class="part">파티원<input id="party" required maxlength="80"></label>'+
  '<div class="part">일정 날짜<input type="hidden" id="day"><button type="button" id="pick" aria-expanded="false" aria-controls="picker"></button></div>'+
  '<div class="part">예정 시간<div class="clock"><select required aria-label="시" id="hour"></select> : <select required aria-label="분" id="minute"></select></div></div>'+
- '<div class="wide" id="picker" hidden><div class="flex"><strong id="period"></strong><button type="button" id="goToday" class="right">오늘</button></div><div class="drow">'+[...'목금토일월화수'].map(w=>'<b>'+w+'</b>').join('')+'</div><div id="days"></div></div>'+
+ '<div class="wide" id="picker" hidden><div class="flex"><strong id="period"></strong><button type="button" id="goToday" class="right">오늘</button></div><div class="drow">'+[...weekdays()].map(w=>'<b>'+w+'</b>').join('')+'</div><div id="days"></div></div>'+
  '<div class="wide modes"><input type="hidden" id="mode"><button type="button" id="once">한 번만</button><button type="button" id="fixed">매주 고정</button></div>'+
- (recurring?'<label class="wide">변경 범위<select id="scope"><option value="one">이번 회차만 (목~수)</option><option value="all">반복 일정 전체</option></select></label>':'')+
+ (recurring?'<label class="wide">변경 범위<select id="scope"><option value="one">이번 보스 회차만 (목~수)</option><option value="all">반복 일정 전체</option></select></label>':'')+
  '<label class="wide">메모<input id="memo" placeholder="결먹 등" maxlength="100"></label></div>'+
  '<div class="row"><select id="boss" aria-label="보스"><option value="">보스 선택</option>'+opts+'</select><select id="diff" aria-label="난이도" disabled><option value="">난이도 선택</option></select></div>'+
  '<div class="row" id="chosen"></div><div class="hint" id="explain"></div><div class="row">'+(existing?'<button type="button" class="danger" id="del">삭제</button>':'')+'<button class="primary right">일정 저장</button></div></form>')
@@ -283,16 +296,25 @@ function sample(){
  focusDay=a;week=false;save();render()
 }
 function settings(){
- show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>보스 일정 캘린더 · 1.2.6 테스트판</small>')
- modal.lastElementChild.textContent='보스 일정 캘린더 · 1.2.6 테스트판 · 배포자 X @S2_Bihye'
+ show('환경설정','<div class="stack"><div class="prefLine"><span>한 주 기준</span><button id="sunFirst">일 ~ 토</button><button id="thuFirst">목 ~ 수</button></div>'+
+ '<div class="prefLine"><label for="bg">달력 배경색</label><input type="color" id="bg"><label for="opacity">창 불투명도</label><input type="range" id="opacity" min="45" max="100"><output id="level"></output></div></div>'+
+ '<div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div>'+
+ '<div class="prefLine foot"><small>v1.3.0 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
+ $('updateCheck').textContent=updateStatus
+ $('updateCheck').onclick=()=>window.widget.checkUpdate()
+ function markWeek(){
+   $('sunFirst').setAttribute('aria-pressed',String(!!db.sunday))
+   $('thuFirst').setAttribute('aria-pressed',String(!db.sunday))
+ }
+ markWeek()
+ for(const key of ['sunFirst','thuFirst'])$(key).onclick=()=>{db.sunday=key==='sunFirst';markWeek();save();render()}
  const controls=document.createElement('div')
  controls.className='stack'
- controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label>창 불투명도 <output id="level"></output><input type="range" id="opacity" min="45" max="100"></label>'
+ controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label><input type="checkbox" id="pin"> 항상 위에 표시</label>'
  modal.querySelector('.stack').prepend(controls)
  $('pin').checked=db.pin
  $('bg').value=db.bg||'#111526'
  $('bg').oninput=()=>{db.bg=$('bg').value;theme();save()}
- $('resetBg').onclick=()=>{$('bg').value='#111526';$('bg').oninput()}
  window.widget.settings().then(p=>{
    if(!controls.isConnected)return
    for(const key of ['desktop','hideTask','startup']){
