@@ -1,0 +1,213 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보스 일정</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111526;color:#f1f2ff;font:14px "Malgun Gothic",sans-serif;color-scheme:dark;--lav:#bda8ff;--edge:#333952}button,input,select{font:inherit;color:inherit;background:#22283e;border:1px solid #404860;border-radius:8px;padding:8px;min-width:0}button{cursor:pointer;font-weight:600}button:hover,.day:hover{border-color:var(--lav);background:#313754}button:disabled{opacity:.45;cursor:default}button.on,.primary{background:var(--lav);color:#211834;border-color:transparent}header,.flex,.nav,.head,.slot,.person,.row{display:flex;align-items:center;gap:6px}header{justify-content:space-between;padding:14px 12px;background:linear-gradient(120deg,#252744,#171b31);position:sticky;top:0;z-index:3;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:18px;color:#ebe5ff}h1 span{color:var(--lav)}h2{font-size:18px}#caption{font-size:16px;min-width:116px;text-align:center}.nav button{padding:6px 10px}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(132px,1fr));padding:0 8px 9px;min-width:940px}.weekday{text-align:center;font-size:13px;padding:9px;font-weight:bold;color:#b0b8d7}.day{min-height:128px;border:1px solid #2c3149;padding:4px;background:#171b2e;cursor:pointer}.week .day{min-height:270px}.day.dim{background:#121625}.dim .date{opacity:.48}.day.today{background:#24223e;box-shadow:inset 0 0 0 1px var(--lav)}.date{font-size:13px;background:none;border:0;padding:2px 5px;display:flex;width:100%;justify-content:space-between;align-items:center}.date span{font-size:11px;color:var(--lav)}.date i{opacity:0;font-style:normal}.day:hover i{opacity:1}.sat{color:#86baff}.sun{color:#ff9ba9}
+.group{background:color-mix(in srgb,var(--tone) 7%,#14192b);border:1px solid color-mix(in srgb,var(--tone) 58%,#14192b);border-left:3px solid var(--tone);padding:4px;border-radius:8px;margin:4px 0}.person{color:var(--tone);font-size:13px;overflow-wrap:anywhere;font-weight:700;line-height:18px}.slot{align-items:flex-start;gap:3px;margin-top:4px}.slot+.slot{border-top:1px solid #ffffff19;padding-top:4px}.when{width:37px;flex:none;font-size:11px;letter-spacing:-.35px;line-height:24px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.icons{display:flex;gap:5px 4px;flex-wrap:wrap;flex:1;min-width:0;padding:0 2px 3px 0}.icon{padding:0;display:inline-block;position:relative;width:25px;height:25px;border:1px solid #59637b;border-radius:5px;background:#121524;vertical-align:middle}.icon img{width:100%;height:100%;display:block;border-radius:4px;image-rendering:pixelated}.icon b{position:absolute;bottom:-3px;right:-3px;text-align:center;border-radius:3px;min-width:12px;padding:0 2px;font:bold 10px/13px Arial;color:white;box-shadow:0 0 0 1px #10101c}.EX{border:2px solid #ff242d}.EX b{background:black;color:#ff7039}.N b{background:#009aa9}.H b{background:#c52157}.C b{background:black;color:#ffcf86}.E b{background:#737580}.done{filter:grayscale(1);opacity:.5}.done:after{content:'✓';position:absolute;left:0;top:0;background:#000b;color:#fff;font-size:13px}
+dialog{width:min(560px,95vw);background:#1a2035;color:inherit;border:1px solid #545c83;border-radius:16px;padding:20px;max-height:92vh;overflow:auto}dialog::backdrop{background:#040719a6}.head{justify-content:space-between;margin-bottom:16px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fields label{display:grid;gap:6px;color:#cbd1e9;font-size:13px}input,select{width:100%;color:white}input[type=color]{height:36px;padding:3px}input[type=checkbox]{width:auto;accent-color:var(--lav)}.row{flex-wrap:wrap;margin:12px 0}.row select{flex:1}.danger{color:#ffadb7}small,.hint{color:#adb6d3;font-size:12px;line-height:1.7}.stack{display:grid;gap:7px;margin:12px 0}.stack button{text-align:left}.right{margin-left:auto}#toast{position:fixed;z-index:5;bottom:14px;left:50%;transform:translateX(-50%);background:#463d74;padding:12px 18px;border-radius:14px;max-width:92%}#toast:empty,[hidden]{display:none!important}.wide{grid-column:1/-1}.row .icon{margin-right:5px}#frame{overflow:auto}#tip{padding:0 12px 10px;font-size:12px;color:#98a3c8}button:focus-visible{outline:2px solid var(--lav)}
+html{background:transparent;padding:0;overflow:hidden}
+body{border:1px solid #585b80;border-radius:17px;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+header{-webkit-app-region:drag;flex:none;position:relative;cursor:move;user-select:none}
+header button,.nav,header .flex{-webkit-app-region:no-drag;cursor:pointer}
+#frame{flex:0 1 auto;min-height:0;scrollbar-width:thin}
+#grid{min-width:0;grid-template-columns:repeat(7,minmax(0,1fr))}
+#tip{flex:none;padding:4px 12px 9px}
+.weekday{position:sticky;top:0;background:#111526;z-index:1}
+.icons{gap:6px 5px}
+.group{overflow-wrap:anywhere}
+.slot{cursor:pointer}
+.stack label{cursor:pointer}
+@media(max-width:875px){header{padding:9px 8px;gap:4px}header button,.nav button{padding:6px}h1{font-size:15px}.slot{flex-wrap:wrap}.icons{flex-basis:100%}.when{line-height:17px;width:auto}}
+</style>
+<header><h1><span>▦</span> 보스 일정</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
+<div id="frame"><main id="grid"></main></div><div id="tip">날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</div>
+<dialog id="modal"></dialog><div id="toast"></div><script>
+const bosses=__CATALOG__
+const $=id=>document.getElementById(id),pad=v=>String(v).padStart(2,'0'),key='maple-boss-calendar-v1'
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const date=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),local=s=>new Date(s+'T12:00:00'),shift=(s,n)=>{let d=local(s);d.setDate(d.getDate()+n);return date(d)},thu=s=>shift(s,-((local(s).getDay()+3)%7)),now=()=>date(new Date()),id=()=>crypto.randomUUID()
+const modal=$('modal'),colors=['#ffb4d6','#8adddf','#ccb6ff','#ffd194','#abe0aa']
+const hide=document.createElement('button')
+hide.textContent='─';hide.title='트레이로 숨기기';hide.onclick=()=>window.widget.hide()
+$('prefs').after(hide)
+document.querySelector('h1').title='여기를 드래그해 이동하세요'
+let focusDay=now(),week=false,bell=0,db={items:[],over:{},done:{},colors:{},pin:false,auto:true,notify:0},toastTimer,broken=false
+try{const raw=localStorage.getItem(key);if(raw){db=JSON.parse(raw);week=!!db.week}}catch{broken=true}
+function toast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',6500)}
+function save(){try{if(broken)throw Error();db.week=week;localStorage.setItem(key,JSON.stringify(db));return true}catch{alert('일정을 저장하지 못했습니다. 환경설정에서 백업을 저장해 주세요.');return false}}
+function instance(item,start){
+ if(item.date>shift(start,6))return null
+ const k=item.id+'@'+start
+ if(Object.hasOwn(db.over,k))return db.over[k]
+ if(item.mode==='fixed')return {...item,date:shift(start,(local(item.date).getDay()+3)%7)}
+ return thu(item.date)===start?item:null
+}
+function onDay(s){return db.items.map(i=>instance(i,thu(s))).filter(a=>a&&a.date===s).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
+function limits(){
+ const d=local(focusDay),first=date(new Date(d.getFullYear(),d.getMonth(),1,12)),last=date(new Date(d.getFullYear(),d.getMonth()+1,0,12))
+ return week?[thu(focusDay),shift(thu(focusDay),6)]:[thu(first),shift(thu(last),6)]
+}
+const diff={N:'노말',H:'하드',EX:'익스트림',C:'카오스',E:'이지'}
+function icon(v,action='',done=false){
+ const [n,d]=v,info=diff[d]+' '+n
+ return '<button type="button" title="'+info+'" aria-label="'+info+'" class="icon '+d+(done?' done':'')+'" '+action+'><img src="'+bosses[n].img+'"><b>'+d+'</b></button>'
+}
+function render(){
+ const [a,z]=limits()
+ $('caption').textContent=week?a.slice(5).replace('-','.')+' ~ '+z.slice(5).replace('-','.'):focusDay.slice(0,4)+'년 '+Number(focusDay.slice(5,7))+'월'
+ $('month').classList.toggle('on',!week);$('week').classList.toggle('on',week)
+ const cls=i=>i===2?'sat':i===3?'sun':''
+ let html=[...'목금토일월화수'].map((v,i)=>'<div class="weekday '+cls(i)+'">'+v+'</div>').join('')
+ for(let s=a;s<=z;s=shift(s,1)){
+ const groups=new Map()
+ for(const item of onDay(s)){if(!groups.has(item.char))groups.set(item.char,[]);groups.get(item.char).push(item)}
+ html+='<div class="day '+(s===now()?'today ':'')+(!week&&s.slice(0,7)!==focusDay.slice(0,7)?'dim':'')+'" data-date="'+s+'"><button class="date '+cls((local(s).getDay()+3)%7)+'">'+Number(s.slice(-2))+(s===now()?'<span>오늘</span>':'')+'<i>＋</i></button>'
+ for(const [char,items] of groups){
+ html+='<div class="group" style="--tone:'+db.colors[char]+'"><div class="person" data-edit="'+items[0].id+'">'+esc(char)+'</div>'
+ for(const item of items){
+ const tip=esc(item.party+' · '+char+(item.memo?' · '+item.memo:''))
+ html+='<div class="slot" data-edit="'+item.id+'" title="'+tip+'"><b class="when">'+esc(item.time||item.after+' 후')+'</b><div class="icons">'+item.list.map(([n,d])=>icon([n,d],'data-done="'+item.id+'@'+thu(s)+'@'+n+'"',db.done[item.id+'@'+thu(s)+'@'+n])).join('')+'</div></div>'
+ }
+ html+='</div>'}
+ html+='</div>'}
+ $('grid').className=week?'week':'';$('grid').innerHTML=html;size()
+}
+function size(){
+ const height=$('grid').offsetHeight+$('tip').offsetHeight+document.querySelector('header').offsetHeight+20
+ window.widget.layout(db.auto?Math.max(450,height):0,!!db.pin)
+}
+$('grid').onclick=e=>{
+ const el=e.target.closest('[data-date]');if(!el)return
+ const s=el.dataset.date,k=e.target.closest('[data-done]')?.dataset.done,ref=e.target.closest('[data-edit]')?.dataset.edit
+ if(k){db.done[k]=!db.done[k];save();render();return}
+ edit(s,ref?instance(db.items.find(i=>i.id===ref),thu(s)):null)
+}
+function move(n){const d=local(focusDay);focusDay=week?shift(focusDay,n*7):date(new Date(d.getFullYear(),d.getMonth()+n,1,12));render()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('today').onclick=()=>{focusDay=now();render()}
+$('week').onclick=()=>{week=true;save();render()};$('month').onclick=()=>{week=false;save();render()}
+$('add').onclick=()=>edit(focusDay)
+function show(title,body){
+ modal.innerHTML='<div class="head"><h2>'+esc(title)+'</h2><button id="close">닫기</button></div>'+body
+ $('close').onclick=()=>modal.close();if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+function edit(s,existing,template){
+ const base=existing&&db.items.find(x=>x.id===existing.id),src=existing||template||{},list=(src.list||[]).map(a=>a.slice())
+ const recurring=base&&base.mode!=='once',start=thu(s)
+ const names=Object.keys(db.colors)
+ const opts=Object.keys(bosses).map(n=>'<option>'+n+'</option>').join('')
+ const templates=db.items.filter(x=>x.mode!=='once')
+ show(existing?'일정 수정':'일정 추가',(!existing&&templates.length?'<div class="row"><select id="reuse"><option value="">기존 파티 불러오기</option>'+templates.map(i=>'<option value="'+i.id+'">'+esc(i.party+' · '+i.char)+'</option>').join('')+'</select></div>':'')+
+ '<form id="edit"><div class="fields"><label>파티명 / 파티원<input id="party" required maxlength="80"></label><label>캐릭터<input id="char" required maxlength="18" list="chars"><datalist id="chars">'+names.map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist></label>'+
+ '<label>일정 날짜<input type="date" required id="day"></label><label>캐릭터 색상<input type="color" id="color"></label>'+
+ '<label>시간 방식<select id="how"><option>정해진 시각</option><option>다른 파티 이후</option></select></label><label id="when">시작 시간<input type="time" id="time"></label><label id="follow">선행 파티명<input id="after" maxlength="24"></label>'+
+ '<label class="wide">일정 방식<select id="mode"><option value="once">한 번만</option><option value="fixed">매주 고정</option><option value="flex">주마다 조율</option></select></label>'+
+ (recurring?'<label class="wide">변경 범위<select id="scope"><option value="one">이번 회차만 (목~수)</option><option value="all">반복 일정 전체</option></select></label>':'')+
+ '<label class="wide">메모<input id="memo" placeholder="결먹, 집합 장소 등" maxlength="100"></label></div>'+
+ '<div class="row"><select id="boss">'+opts+'</select><select id="diff"></select><button type="button" id="put">＋ 보스 추가</button></div>'+
+ '<div class="row" id="chosen"></div><div class="hint" id="explain"></div><div class="row">'+(existing?'<button type="button" class="danger" id="del">삭제</button>':'')+'<button class="primary right">일정 저장</button></div></form>')
+ if($('reuse'))$('reuse').onchange=e=>{const t=templates.find(x=>x.id===e.target.value);if(t)edit(s,null,t)}
+ for(const f of ['party','char','memo','after'])$(f).value=src[f]||''
+ $('day').value=existing?.date||s;$('time').value=src.time||'20:00';$('mode').value=template?'once':base?.mode||'once'
+ $('how').selectedIndex=src.after?1:0
+ function color(){const n=$('char').value.trim();$('color').value=Object.hasOwn(db.colors,n)?db.colors[n]:colors[names.length%colors.length]}
+ $('char').onchange=color;color()
+ function change(){
+ const after=$('how').selectedIndex===1
+ $('when').hidden=after;$('follow').hidden=!after;$('time').required=!after;$('after').required=after
+ const one=recurring&&$('scope').value==='one'
+ $('mode').disabled=one
+ $('explain').textContent=(one?'이번 회차만 변경합니다.':$('mode').value==='flex'?'다음 주에는 일정 추가에서 기존 파티를 불러와 날짜를 지정하세요.':$('mode').value==='fixed'?'선택한 날짜부터 매주 같은 요일에 표시됩니다.':'선택한 날짜에만 표시합니다.')+' 아이콘을 누르면 선택에서 제외합니다.'
+ }
+ for(const f of ['mode','how','scope'])if($(f))$(f).onchange=change
+ change()
+ function choices(){$('chosen').innerHTML=list.map((p,i)=>icon(p,'data-i="'+i+'"')).join('')||'진행할 보스를 추가하세요.'}
+ choices()
+ $('chosen').onclick=e=>{const btn=e.target.closest('[data-i]');if(btn){list.splice(+btn.dataset.i,1);choices()}}
+ $('boss').onchange=()=>{$('diff').innerHTML=bosses[$('boss').value].ds.map(d=>'<option value="'+d+'">'+diff[d]+'</option>').join('')}
+ $('boss').onchange()
+ $('put').onclick=()=>{const n=$('boss').value,p=[n,$('diff').value],i=list.findIndex(a=>a[0]===n);if(i<0)list.push(p);else list[i]=p;choices()}
+ function clearOverrides(){for(const k of Object.keys(db.over))if(k.startsWith(base.id+'@'))delete db.over[k]}
+ function finish(){if(save()){modal.close();render()}}
+ if(existing)$('del').onclick=()=>{
+ const one=recurring&&$('scope').value==='one'
+ if(!confirm(one?'이번 회차 일정만 삭제할까요?':recurring?'이 파티의 반복 일정 전체를 삭제할까요?':'이 일정을 삭제할까요?'))return
+ if(one)db.over[base.id+'@'+start]=null
+ else{clearOverrides();db.items=db.items.filter(a=>a.id!==base.id)}
+ finish()}
+ $('edit').onsubmit=e=>{
+ e.preventDefault()
+ const one=recurring&&$('scope').value==='one',after=$('how').selectedIndex===1
+ const item={id:base?.id||id(),party:$('party').value.trim(),char:$('char').value.trim(),date:$('day').value,mode:$('mode').value,time:after?'':$('time').value,after:after?$('after').value.trim():'',memo:$('memo').value.trim(),list}
+ if(!list.length||!item.party||!item.char||!(item.time||item.after)||item.char==='__proto__')return alert('파티명, 캐릭터, 시간과 보스를 입력해 주세요.')
+ if(one&&thu(item.date)!==start)return alert('이번 회차 안에서 날짜를 선택해 주세요.')
+ if(recurring&&!one){
+ if(!confirm('반복 일정 전체를 변경하고 개별 회차 예외를 초기화할까요?'))return
+ if(item.mode==='fixed'&&base.mode==='fixed')item.date=shift(thu(base.date),(local(item.date).getDay()+3)%7)
+ clearOverrides()
+ }
+ db.colors[item.char]=$('color').value
+ if(one)db.over[item.id+'@'+start]=item
+ else if(base)Object.assign(base,item)
+ else db.items.push(item)
+ focusDay=$('day').value;finish()
+ }
+}
+function sample(){
+ const a=thu(date(new Date()))
+ db.items.push({id:id(),party:'예시 파티',char:'캐릭터 1',date:a,time:'19:00',mode:'fixed',list:[['스우','H'],['데미안','N']],memo:'',after:''})
+ db.colors['캐릭터 1']=colors[0]
+ focusDay=a;week=false;save();render()
+}
+function settings(){
+ show('환경설정','<div class="stack"><label><input type="checkbox" id="auto"> 일정에 맞춰 창 높이 자동 조절</label><label><input type="checkbox" id="pin"> 항상 위에 표시</label><label>알림<select id="alarm"><option value="0">끄기</option><option value="5">5분 전</option><option value="10">10분 전</option><option value="30">30분 전</option></select></label><small>실행 중인 창에서만 알림을 표시합니다. 이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>메이플 보스 일정 · 1.0 테스트판</small>')
+ modal.lastElementChild.textContent='메이플 보스 일정 · 독립 위젯 1.2 테스트판'
+ const controls=document.createElement('div')
+ controls.className='stack'
+ controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label>창 불투명도 <output id="level"></output><input type="range" id="opacity" min="45" max="100"></label>'
+ modal.querySelector('.stack').prepend(controls)
+ $('auto').checked=db.auto;$('pin').checked=db.pin;$('alarm').value=db.notify
+ window.widget.settings().then(p=>{
+   if(!controls.isConnected)return
+   for(const key of ['desktop','hideTask','startup']){
+     $(key).checked=p[key]
+     $(key).onchange=async()=>{
+       const value=$(key).checked
+       if(key==='desktop'&&value){$('pin').checked=false;db.pin=false;save();size()}
+       const actual=await window.widget.settings({[key]:value})
+       if(controls.isConnected)$(key).checked=actual[key]
+     }
+   }
+   $('opacity').value=p.opacity;$('level').value=p.opacity+'%'
+   $('opacity').oninput=()=>{$('level').value=$('opacity').value+'%';window.widget.settings({opacity:Number($('opacity').value)})}
+ })
+ for(const f of ['auto','pin','alarm'])$(f).onchange=()=>{db.auto=$('auto').checked;db.pin=$('pin').checked;db.notify=Number($('alarm').value);save();size()}
+ $('pin').addEventListener('change',()=>{if(db.pin){$('desktop').checked=false;window.widget.settings({desktop:false})}})
+ if($('sample'))$('sample').onclick=()=>{modal.close();sample()}
+ $('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'boss-calendar-1',db})],{type:'application/json'}));a.download='보스일정-'+now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+ $('restore').onclick=()=>$('file').click()
+ $('file').onchange=async e=>{try{
+ const data=JSON.parse(await e.target.files[0].text()),d=data.db
+ if(data.format!=='boss-calendar-1'||!Array.isArray(d.items)||!d.over||!d.done||!d.colors||![0,5,10,30].includes(d.notify))throw Error()
+ for(const a of [...d.items,...Object.values(d.over).filter(Boolean)]){
+ if(!/^[a-f0-9-]{36}$/.test(a.id)||!/^#[a-f0-9]{6}$/i.test(d.colors[a.char])||!/^\d{4}-\d\d-\d\d$/.test(a.date)||!a.list.every(([n,d])=>bosses[n]?.ds?.includes(d)))throw Error()
+ }
+ if(confirm('현재 일정을 백업 내용으로 교체할까요?')){db=d;broken=false;if(save())location.reload()}
+ }catch{alert('보스 일정 백업 파일을 확인해 주세요.')}}
+}
+$('prefs').onclick=settings
+window.addEventListener('resize',size)
+let lastMinute='',lastDay=now()
+function tick(){
+ const d=new Date(),minute=Math.floor(+d/60000)
+ if(lastMinute===minute)return
+ lastMinute=minute
+ if(lastDay!==now()){if(focusDay===lastDay)focusDay=now();lastDay=now();render()}
+ if(!db.notify)return
+ const then=new Date(+d+db.notify*60000)
+ const due=onDay(date(then)).filter(x=>x.time===pad(then.getHours())+':'+pad(then.getMinutes()))
+ if(due.length){const msg=db.notify+'분 후 · '+due.map(x=>x.party+' ('+x.char+')').join(', ');toast(msg);window.widget.notify(msg)}
+}
+render();setInterval(tick,10000);tick()
+if(broken)alert('저장된 일정을 읽을 수 없습니다. 백업 파일을 확인해 주세요.')
+else if(!db.items.length)toast('날짜를 눌러 일정을 추가하거나 ⚙에서 예시 일정을 넣어 보세요.')
+</script></html>
+
