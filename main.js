@@ -163,7 +163,7 @@ else{
 
 
 const releases='https://github.com/bihyes2/maple-boss-calendar-updates/releases/latest/download/'
-let updater,busy=false,readyVersion='',lastOpen=0,manual=false
+let updater,busy=false,lastOpen=0,manual=false
 function openCalendar(){reveal();checkUpdate('open')}
 function updateLabel(label){
  if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('widget:update-status',label)
@@ -195,7 +195,7 @@ async function checkUpdate(source){
  const current=app.getVersion()
  try{
    const u=getUpdater()
-   if(!readyVersion){
+   {
      updateLabel('확인 중…')
      const result=await u.checkForUpdates()
      if(!result)throw Error('업데이트 정보를 받지 못했습니다.')
@@ -205,14 +205,16 @@ async function checkUpdate(source){
      }
      const latest=result.updateInfo.version
      updateLabel('업데이트하기')
-     const choice=await ask('새 버전이 있어요.','현재 v'+current+' → 최신 v'+latest+'\n설치가 끝나면 달력이 다시 열립니다.',['업데이트하기','나중에'])
+     const choice=await ask('새 버전이 있어요.','현재 v'+current+' → 최신 v'+latest+'\n업데이트하기를 누르면 설치 후 자동으로 다시 시작합니다. 편집 중인 일정은 먼저 저장해 주세요.',['업데이트하기','나중에'])
      if(choice!==0)return
+     manual=true
      updateLabel('다운로드 중…')
      await u.downloadUpdate()
-     readyVersion=latest
-   }
-   if(await ask('업데이트를 설치할까요?','v'+readyVersion+' 다운로드 완료 · 편집 중인 일정은 먼저 저장해 주세요.',['설치 후 다시 시작','나중에'])===0){
-     persist();quitting=true;u.quitAndInstall(false,true)
+     updateLabel('설치 중…')
+     await new Promise(resolve=>setTimeout(resolve,600))
+     persist()
+     quitting=true
+     u.quitAndInstall(true,true)
    }
  }catch(e){
    quitting=false
@@ -222,7 +224,7 @@ async function checkUpdate(source){
      if(choice===1)await shell.openExternal(releases+'BossCalendarSetup.exe').catch(()=>dialog.showErrorBox(title,'GitHub Releases에서 BossCalendarSetup.exe를 받아 주세요.'))
    }
  }finally{
-   busy=false;manual=false;updateLabel(readyVersion?'설치하기':'업데이트 확인')
+   busy=false;manual=false;if(!quitting)updateLabel('업데이트 확인')
    if(retry)setTimeout(()=>checkUpdate('manual'),100)
  }
 }
