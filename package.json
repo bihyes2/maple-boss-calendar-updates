@@ -1,0 +1,38 @@
+{
+  "name": "maple-boss-widget",
+  "version": "1.2.0",
+  "description": "Maple Boss Calendar TEST",
+  "author": "bihyes2",
+  "main": "main.js",
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.bihyes.bosswidget",
+    "productName": "Maple Boss Calendar",
+    "files": [
+      "calendar.html",
+      "calendar.png",
+      "main.js",
+      "preload.js"
+    ],
+    "extraResources": [
+      "position.exe"
+    ],
+    "nsis": {
+      "artifactName": "BossCalendarSetup.exe",
+      "createDesktopShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bihyes2",
+        "repo": "maple-boss-calendar-updates"
+      }
+    ]
+  }
+}
