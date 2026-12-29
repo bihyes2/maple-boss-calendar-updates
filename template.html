@@ -58,6 +58,16 @@ header,#grid,#tip{zoom:var(--scale)}
 #order button{padding:5px 10px;font-size:12px;color:#ebe5ff}
 #order button[aria-pressed=true]{background:var(--lav);color:#201931;font-weight:bold}
 @media(max-width:900px),(max-height:640px){#tip>span{display:none}#tip{padding:2px 8px 4px}}
+#grid .slot{display:block;min-width:0;margin-top:0}
+#grid .slot+.slot{margin-top:4px}
+.slotHead{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-bottom:3px}
+#grid .slotHead .person{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:12px;line-height:16px}
+#grid .slotHead .when{width:auto;max-width:55%;line-height:16px}
+#grid .slot .icons{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,var(--side)));gap:5px 3px;padding:0 1px 2px 0}
+#grid .slot .icon{width:100%;height:auto;aspect-ratio:1;min-width:0;align-self:start}
+#grid .slot .icon img{position:absolute;inset:0}
+#grid .slot .icon b{bottom:-2px;right:-1px;min-width:10px;padding:0 1px;font:bold 9px/10px Arial;letter-spacing:-.3px}
+#grid .slot .icon.EX b{font-size:8px}
 </style>
 <header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
 <div id="frame"><main id="grid"></main></div><div id="tip"><span>날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</span><div id="order" role="group" aria-label="일정 정렬"><button id="byChar">캐릭터별</button><button id="byTime">시간대별</button></div></div>
@@ -102,6 +112,10 @@ function dayGroups(s){
 function setOrder(order){db.order=order;save();render()}
 $('byChar').onclick=()=>setOrder('char')
 $('byTime').onclick=()=>setOrder('time')
+function bossLayout(count){
+ const cols=Math.ceil(count/Math.ceil(count/5))||1
+ return '--cols:'+cols+';--side:'+(cols===5?18:cols===4?22:25)+'px'
+}
 function render(){
  $('byChar').setAttribute('aria-pressed',String(db.order!=='time'))
  $('byTime').setAttribute('aria-pressed',String(db.order==='time'))
@@ -114,10 +128,10 @@ function render(){
  const groups=dayGroups(s)
  html+='<div class="day '+(s===now()?'today ':'')+(!week&&s.slice(0,7)!==focusDay.slice(0,7)?'dim':'')+'" data-date="'+s+'"><button class="date '+cls((local(s).getDay()+3)%7)+'">'+Number(s.slice(-2))+(s===now()?'<span>오늘</span>':'')+'<i>＋</i></button>'
  for(const [char,items] of groups){
- html+='<div class="group" style="--tone:'+db.colors[char]+'"><div class="person" data-edit="'+items[0].id+'">'+esc(char)+'</div>'
+ html+='<div class="group" style="--tone:'+db.colors[char]+'">'
  for(const item of items){
  const tip=esc(item.party+' · '+char+(item.memo?' · '+item.memo:''))
- html+='<div class="slot" data-edit="'+item.id+'" title="'+tip+'"><b class="when">'+esc(item.time||item.after+' 후')+'</b><div class="icons">'+item.list.map(([n,d])=>icon([n,d],'data-done="'+item.id+'@'+thu(s)+'@'+n+'"',db.done[item.id+'@'+thu(s)+'@'+n])).join('')+'</div></div>'
+ html+='<div class="slot" data-edit="'+item.id+'" title="'+tip+'"><div class="slotHead"><span class="person">'+esc(char)+'</span><b class="when">'+esc(item.time||item.after+' 후')+'</b></div><div class="icons" style="'+bossLayout(item.list.length)+'">'+item.list.map(([n,d])=>icon([n,d],'data-done="'+item.id+'@'+thu(s)+'@'+n+'"',db.done[item.id+'@'+thu(s)+'@'+n])).join('')+'</div></div>'
  }
  html+='</div>'}
  html+='</div>'}
@@ -267,8 +281,8 @@ function sample(){
  focusDay=a;week=false;save();render()
 }
 function settings(){
- show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>보스 일정 캘린더 · 1.2.4 테스트판</small>')
- modal.lastElementChild.textContent='보스 일정 캘린더 · 1.2.4 테스트판 · 배포자 X @S2_Bihye'
+ show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>보스 일정 캘린더 · 1.2.5 테스트판</small>')
+ modal.lastElementChild.textContent='보스 일정 캘린더 · 1.2.5 테스트판 · 배포자 X @S2_Bihye'
  const controls=document.createElement('div')
  controls.className='stack'
  controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label>창 불투명도 <output id="level"></output><input type="range" id="opacity" min="45" max="100"></label>'
