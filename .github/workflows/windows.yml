@@ -17,10 +17,49 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: node prepare.cjs
       - run: npx electron-builder --win nsis --x64 --publish never
+      - name: Verify rounded Windows region before and after resize
+        shell: pwsh
+        run: |
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class RegionTest {
+            [DllImport("user32.dll")] static extern int GetWindowRgn(IntPtr w,IntPtr r);
+            [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int a,int b,int c,int d);
+            [DllImport("gdi32.dll")] static extern bool PtInRegion(IntPtr r,int x,int y);
+            [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr r);
+            [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w,out RECT rc);
+            struct RECT {public int l,t,r,b;}
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w,IntPtr z,int x,int y,int width,int height,int flags);
+            public static bool Check(IntPtr w,int expected){
+              RECT rc; GetWindowRect(w,out rc);
+              int x=rc.r-rc.l-1,y=rc.b-rc.t-1;
+              if(x<700||y<500||(expected>0&&x+1!=expected))return false;
+              IntPtr r=CreateRectRgn(0,0,0,0);
+              try{return GetWindowRgn(w,r)>0&&!PtInRegion(r,1,1)&&!PtInRegion(r,x-1,1)&&!PtInRegion(r,1,y-1)&&!PtInRegion(r,x-1,y-1)&&PtInRegion(r,x/2,2)&&PtInRegion(r,x-2,y/2)&&PtInRegion(r,x/2,y-2);}
+              finally{DeleteObject(r);}
+            }
+          }
+          '@
+          $exe = Get-ChildItem dist/win-unpacked/*.exe | Select-Object -First 1
+          $proc = Start-Process $exe.FullName -PassThru
+          try {
+            foreach($size in @(0,810,960)){
+              if($size){[RegionTest]::SetWindowPos($hwnd,0,0,0,$size,600,22)}
+              for($i=0;$i -lt 60;$i++){
+                Start-Sleep -Milliseconds 150
+                $proc.Refresh()
+                $hwnd=$proc.MainWindowHandle
+                if([RegionTest]::Check($hwnd,$size)){break}
+              }
+              if($i -eq 60){throw "Window region check failed: $size / $hwnd"}
+              Write-Host "Four corners excluded, edges present: $size"
+            }
+          } finally { if(!$proc.HasExited){$proc.Kill($true)} }
       - name: Publish installer and updater metadata
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          gh release create "v$version" dist/BossCalendarSetup.exe dist/BossCalendarSetup.exe.blockmap dist/latest.yml --target $env:GITHUB_SHA --title "보스 일정 캘린더 $version (정식 배포)" --notes "배포자 X @S2_Bihye · Windows 11 x64 정식 배포 · 한 주 기준 선택, 주간 여백 수정, 우측 하단 위치 유지, 환경설정 개편 및 닫기 버튼 추가 · BossCalendarSetup.exe 설치"
+          gh release create "v$version" dist/BossCalendarSetup.exe dist/BossCalendarSetup.exe.blockmap dist/latest.yml --target $env:GITHUB_SHA --title "보스 일정 캘린더 $version (정식 배포)" --notes "배포자 X @S2_Bihye · Windows 11 x64 정식 배포 · 창 모서리의 검은 배경 제거 · BossCalendarSetup.exe 설치"
