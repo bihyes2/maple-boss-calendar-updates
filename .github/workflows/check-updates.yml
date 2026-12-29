@@ -41,7 +41,7 @@ jobs:
             app.exit(0)
           }).catch(e=>{report('ERROR',e.stack);app.exit(1)})
           '@ | Set-Content main.js -Encoding utf8
-          npx electron-builder --win --dir --x64 --publish never
+          npx electron-builder --win nsis --x64 --publish never
           if ($LASTEXITCODE) { exit 1 }
           Get-Content dist/win-unpacked/resources/app-update.yml
           $env:CHECK_LOG = Join-Path $env:RUNNER_TEMP 'calendar-check.log'
