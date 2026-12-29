@@ -17,6 +17,25 @@ header button,.nav,header .flex{-webkit-app-region:no-drag;cursor:pointer}
 .slot{cursor:pointer}
 .stack label{cursor:pointer}
 @media(max-width:875px){header{padding:9px 8px;gap:4px}header button,.nav button{padding:6px}h1{font-size:15px}.slot{flex-wrap:wrap}.icons{flex-basis:100%}.when{line-height:17px;width:auto}}
+body,.weekday,header{background:var(--base)}
+header,#grid,#tip{zoom:var(--scale)}
+#frame{flex:1;overflow:auto}
+#grid{min-height:100%;grid-template-rows:auto;grid-auto-rows:auto;box-sizing:border-box}
+#grid .day{min-height:0;min-width:0;background:color-mix(in srgb,var(--base),white 4%);border-color:color-mix(in srgb,var(--base),#8389a7 30%)}
+#grid .dim{background:color-mix(in srgb,var(--base),black 12%)}
+#grid .today,#grid .day:hover{background:color-mix(in srgb,var(--base),#9885ff 18%)}
+.group{background:color-mix(in srgb,var(--tone) 9%,color-mix(in srgb,var(--base),black 42%))}
+.light header,.light .weekday,.light #tip,.light .date,.light h1,.light #caption{color:#20243a}
+.light .group{background:color-mix(in srgb,var(--tone) 10%,#25263a)}
+@media(max-width:900px),(max-height:640px){
+ #grid .person{display:none}
+ #grid .group{padding:2px;margin:2px 0}
+ #grid .slot{margin:0;flex-wrap:nowrap}
+ #grid .icons{flex:1 1 0;min-width:0;gap:4px}
+ #grid .when{width:34px;line-height:21px}
+ #grid .icon{width:22px;height:22px}
+ #tip{display:none}
+}
 </style>
 <header><h1><span>▦</span> 보스 일정</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
 <div id="frame"><main id="grid"></main></div><div id="tip">날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</div>
@@ -30,7 +49,7 @@ const hide=document.createElement('button')
 hide.textContent='─';hide.title='트레이로 숨기기';hide.onclick=()=>window.widget.hide()
 $('prefs').after(hide)
 document.querySelector('h1').title='여기를 드래그해 이동하세요'
-let focusDay=now(),week=false,bell=0,db={items:[],over:{},done:{},colors:{},pin:false,auto:true,notify:0},toastTimer,broken=false
+let focusDay=now(),week=false,bell=0,db={items:[],over:{},done:{},colors:{},pin:false},toastTimer,broken=false
 try{const raw=localStorage.getItem(key);if(raw){db=JSON.parse(raw);week=!!db.week}}catch{broken=true}
 function toast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',6500)}
 function save(){try{if(broken)throw Error();db.week=week;localStorage.setItem(key,JSON.stringify(db));return true}catch{alert('일정을 저장하지 못했습니다. 환경설정에서 백업을 저장해 주세요.');return false}}
@@ -71,9 +90,15 @@ function render(){
  html+='</div>'}
  $('grid').className=week?'week':'';$('grid').innerHTML=html;size()
 }
+function theme(){
+ const c=/^#[a-f0-9]{6}$/i.test(db.bg)?db.bg:'#111526'
+ document.body.style.setProperty('--base',c)
+ const [r,g,b]=c.slice(1).match(/../g).map(x=>parseInt(x,16))
+ document.body.classList.toggle('light',r*.299+g*.587+b*.114>150)
+}
 function size(){
- const height=$('grid').offsetHeight+$('tip').offsetHeight+document.querySelector('header').offsetHeight+20
- window.widget.layout(db.auto?Math.max(450,height):0,!!db.pin)
+ document.body.style.setProperty('--scale',Math.max(.8,Math.min(1.45,innerWidth/980,innerHeight/740)))
+ window.widget.layout(0,!!db.pin)
 }
 $('grid').onclick=e=>{
  const el=e.target.closest('[data-date]');if(!el)return
@@ -89,35 +114,33 @@ function show(title,body){
  modal.innerHTML='<div class="head"><h2>'+esc(title)+'</h2><button id="close">닫기</button></div>'+body
  $('close').onclick=()=>modal.close();if(!modal.open)modal.showModal();modal.scrollTop=0
 }
+const allowedBoss=n=>!['힐데','메이린','카이'].includes(n)
 function edit(s,existing,template){
- const base=existing&&db.items.find(x=>x.id===existing.id),src=existing||template||{},list=(src.list||[]).map(a=>a.slice())
+ const base=existing&&db.items.find(x=>x.id===existing.id),src=existing||template||{},list=(src.list||[]).filter(([n])=>existing||allowedBoss(n)).map(a=>a.slice())
  const recurring=base&&base.mode!=='once',start=thu(s)
  const names=Object.keys(db.colors)
- const opts=Object.keys(bosses).map(n=>'<option>'+n+'</option>').join('')
+ const opts=Object.keys(bosses).filter(allowedBoss).map(n=>'<option>'+n+'</option>').join('')
  const templates=db.items.filter(x=>x.mode!=='once')
  show(existing?'일정 수정':'일정 추가',(!existing&&templates.length?'<div class="row"><select id="reuse"><option value="">기존 파티 불러오기</option>'+templates.map(i=>'<option value="'+i.id+'">'+esc(i.party+' · '+i.char)+'</option>').join('')+'</select></div>':'')+
  '<form id="edit"><div class="fields"><label>파티명 / 파티원<input id="party" required maxlength="80"></label><label>캐릭터<input id="char" required maxlength="18" list="chars"><datalist id="chars">'+names.map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist></label>'+
  '<label>일정 날짜<input type="date" required id="day"></label><label>캐릭터 색상<input type="color" id="color"></label>'+
- '<label>시간 방식<select id="how"><option>정해진 시각</option><option>다른 파티 이후</option></select></label><label id="when">시작 시간<input type="time" id="time"></label><label id="follow">선행 파티명<input id="after" maxlength="24"></label>'+
- '<label class="wide">일정 방식<select id="mode"><option value="once">한 번만</option><option value="fixed">매주 고정</option><option value="flex">주마다 조율</option></select></label>'+
+ '<label>시작 시간<input type="time" id="time" required></label>'+
+ '<label>일정 방식<select id="mode"><option value="once">한 번만</option><option value="fixed">매주 고정</option></select></label>'+
  (recurring?'<label class="wide">변경 범위<select id="scope"><option value="one">이번 회차만 (목~수)</option><option value="all">반복 일정 전체</option></select></label>':'')+
- '<label class="wide">메모<input id="memo" placeholder="결먹, 집합 장소 등" maxlength="100"></label></div>'+
+ '<label class="wide">메모<input id="memo" placeholder="결먹 등" maxlength="100"></label></div>'+
  '<div class="row"><select id="boss">'+opts+'</select><select id="diff"></select><button type="button" id="put">＋ 보스 추가</button></div>'+
  '<div class="row" id="chosen"></div><div class="hint" id="explain"></div><div class="row">'+(existing?'<button type="button" class="danger" id="del">삭제</button>':'')+'<button class="primary right">일정 저장</button></div></form>')
  if($('reuse'))$('reuse').onchange=e=>{const t=templates.find(x=>x.id===e.target.value);if(t)edit(s,null,t)}
- for(const f of ['party','char','memo','after'])$(f).value=src[f]||''
- $('day').value=existing?.date||s;$('time').value=src.time||'20:00';$('mode').value=template?'once':base?.mode||'once'
- $('how').selectedIndex=src.after?1:0
+ for(const f of ['party','char','memo'])$(f).value=src[f]||''
+ $('day').value=existing?.date||s;$('time').value=src.time||(src.after?'':'20:00');$('mode').value=!template&&base?.mode==='fixed'?'fixed':'once'
  function color(){const n=$('char').value.trim();$('color').value=Object.hasOwn(db.colors,n)?db.colors[n]:colors[names.length%colors.length]}
  $('char').onchange=color;color()
  function change(){
- const after=$('how').selectedIndex===1
- $('when').hidden=after;$('follow').hidden=!after;$('time').required=!after;$('after').required=after
  const one=recurring&&$('scope').value==='one'
  $('mode').disabled=one
- $('explain').textContent=(one?'이번 회차만 변경합니다.':$('mode').value==='flex'?'다음 주에는 일정 추가에서 기존 파티를 불러와 날짜를 지정하세요.':$('mode').value==='fixed'?'선택한 날짜부터 매주 같은 요일에 표시됩니다.':'선택한 날짜에만 표시합니다.')+' 아이콘을 누르면 선택에서 제외합니다.'
+ $('explain').textContent=(one?'이번 회차만 변경합니다.':$('mode').value==='fixed'?'선택한 날짜부터 매주 같은 요일에 표시됩니다.':'선택한 날짜에만 표시합니다.')+' 아이콘을 누르면 선택에서 제외합니다.'
  }
- for(const f of ['mode','how','scope'])if($(f))$(f).onchange=change
+ for(const f of ['mode','scope'])if($(f))$(f).onchange=change
  change()
  function choices(){$('chosen').innerHTML=list.map((p,i)=>icon(p,'data-i="'+i+'"')).join('')||'진행할 보스를 추가하세요.'}
  choices()
@@ -135,8 +158,8 @@ function edit(s,existing,template){
  finish()}
  $('edit').onsubmit=e=>{
  e.preventDefault()
- const one=recurring&&$('scope').value==='one',after=$('how').selectedIndex===1
- const item={id:base?.id||id(),party:$('party').value.trim(),char:$('char').value.trim(),date:$('day').value,mode:$('mode').value,time:after?'':$('time').value,after:after?$('after').value.trim():'',memo:$('memo').value.trim(),list}
+ const one=recurring&&$('scope').value==='one'
+ const item={id:base?.id||id(),party:$('party').value.trim(),char:$('char').value.trim(),date:$('day').value,mode:$('mode').value,time:$('time').value,after:'',memo:$('memo').value.trim(),list}
  if(!list.length||!item.party||!item.char||!(item.time||item.after)||item.char==='__proto__')return alert('파티명, 캐릭터, 시간과 보스를 입력해 주세요.')
  if(one&&thu(item.date)!==start)return alert('이번 회차 안에서 날짜를 선택해 주세요.')
  if(recurring&&!one){
@@ -158,13 +181,16 @@ function sample(){
  focusDay=a;week=false;save();render()
 }
 function settings(){
- show('환경설정','<div class="stack"><label><input type="checkbox" id="auto"> 일정에 맞춰 창 높이 자동 조절</label><label><input type="checkbox" id="pin"> 항상 위에 표시</label><label>알림<select id="alarm"><option value="0">끄기</option><option value="5">5분 전</option><option value="10">10분 전</option><option value="30">30분 전</option></select></label><small>실행 중인 창에서만 알림을 표시합니다. 이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>메이플 보스 일정 · 1.0 테스트판</small>')
- modal.lastElementChild.textContent='메이플 보스 일정 · 독립 위젯 1.2 테스트판'
+ show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>메이플 보스 일정 · 1.0 테스트판</small>')
+ modal.lastElementChild.textContent='메이플 보스 일정 · 독립 위젯 1.2.1 테스트판'
  const controls=document.createElement('div')
  controls.className='stack'
  controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label>창 불투명도 <output id="level"></output><input type="range" id="opacity" min="45" max="100"></label>'
  modal.querySelector('.stack').prepend(controls)
- $('auto').checked=db.auto;$('pin').checked=db.pin;$('alarm').value=db.notify
+ $('pin').checked=db.pin
+ $('bg').value=db.bg||'#111526'
+ $('bg').oninput=()=>{db.bg=$('bg').value;theme();save()}
+ $('resetBg').onclick=()=>{$('bg').value='#111526';$('bg').oninput()}
  window.widget.settings().then(p=>{
    if(!controls.isConnected)return
    for(const key of ['desktop','hideTask','startup']){
@@ -179,14 +205,14 @@ function settings(){
    $('opacity').value=p.opacity;$('level').value=p.opacity+'%'
    $('opacity').oninput=()=>{$('level').value=$('opacity').value+'%';window.widget.settings({opacity:Number($('opacity').value)})}
  })
- for(const f of ['auto','pin','alarm'])$(f).onchange=()=>{db.auto=$('auto').checked;db.pin=$('pin').checked;db.notify=Number($('alarm').value);save();size()}
+ $('pin').onchange=()=>{db.pin=$('pin').checked;save();size()}
  $('pin').addEventListener('change',()=>{if(db.pin){$('desktop').checked=false;window.widget.settings({desktop:false})}})
  if($('sample'))$('sample').onclick=()=>{modal.close();sample()}
  $('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'boss-calendar-1',db})],{type:'application/json'}));a.download='보스일정-'+now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
  $('restore').onclick=()=>$('file').click()
  $('file').onchange=async e=>{try{
  const data=JSON.parse(await e.target.files[0].text()),d=data.db
- if(data.format!=='boss-calendar-1'||!Array.isArray(d.items)||!d.over||!d.done||!d.colors||![0,5,10,30].includes(d.notify))throw Error()
+ if(data.format!=='boss-calendar-1'||!Array.isArray(d.items)||!d.over||!d.done||!d.colors)throw Error()
  for(const a of [...d.items,...Object.values(d.over).filter(Boolean)]){
  if(!/^[a-f0-9-]{36}$/.test(a.id)||!/^#[a-f0-9]{6}$/i.test(d.colors[a.char])||!/^\d{4}-\d\d-\d\d$/.test(a.date)||!a.list.every(([n,d])=>bosses[n]?.ds?.includes(d)))throw Error()
  }
@@ -201,12 +227,8 @@ function tick(){
  if(lastMinute===minute)return
  lastMinute=minute
  if(lastDay!==now()){if(focusDay===lastDay)focusDay=now();lastDay=now();render()}
- if(!db.notify)return
- const then=new Date(+d+db.notify*60000)
- const due=onDay(date(then)).filter(x=>x.time===pad(then.getHours())+':'+pad(then.getMinutes()))
- if(due.length){const msg=db.notify+'분 후 · '+due.map(x=>x.party+' ('+x.char+')').join(', ');toast(msg);window.widget.notify(msg)}
 }
-render();setInterval(tick,10000);tick()
+theme();render();setInterval(tick,10000);tick()
 if(broken)alert('저장된 일정을 읽을 수 없습니다. 백업 파일을 확인해 주세요.')
 else if(!db.items.length)toast('날짜를 눌러 일정을 추가하거나 ⚙에서 예시 일정을 넣어 보세요.')
 </script></html>
