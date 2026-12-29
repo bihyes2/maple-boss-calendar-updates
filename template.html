@@ -79,6 +79,15 @@ body{clip-path:inset(0 round 17px)}
 .prefLine button[aria-pressed=true]{background:var(--lav);color:#17152e}
 .foot{justify-content:space-between;border-top:1px solid #454967;padding-top:12px;margin-bottom:0}
 .foot small{font-size:12px;color:#bfc6dd}
+.bossPanel{display:flex;gap:18px;background:#111528;border-radius:12px;padding:12px;margin-top:12px;align-items:center}
+#boss{display:grid;grid-template-columns:repeat(5,36px);gap:5px}
+.bossPick{padding:3px;position:relative;display:grid;place-items:center;height:36px}
+.bossPick img{width:28px;height:28px;border-radius:5px;image-rendering:pixelated}
+.bossPick.picked:after{content:'✓';position:absolute;bottom:-2px;right:-2px;border-radius:50%;background:#a9f2da;color:#132033;font:bold 11px/14px Arial;width:14px}
+.bossPick.active,.levelBtn[aria-pressed=true]{outline:2px solid #d6c5ff}
+#diff{display:flex;gap:7px;min-height:34px;margin:12px 0}
+.levelBtn{font-weight:800;min-width:38px;color:white}
+.levelBtn.E{background:#686e7c}.levelBtn.N{background:#008696}.levelBtn.H{background:#c52157}.levelBtn.C{background:#100d10;color:#ffcf86}.levelBtn.EX{background:black;color:#ff693f;border:1px solid #f33}
 </style>
 <header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
 <div id="frame"><main id="grid"></main></div><div id="tip"><div id="order" role="group" aria-label="일정 정렬"><button id="byChar">캐릭터별</button><button id="byTime">시간대별</button></div></div>
@@ -218,7 +227,7 @@ function edit(s,existing,template){
  const base=existing&&db.items.find(x=>x.id===existing.id),src=existing||template||{},list=(src.list||[]).filter(([n])=>existing||allowedBoss(n)).map(a=>a.slice())
  const recurring=base&&base.mode!=='once',start=thu(s)
  const names=Object.keys(db.colors)
- const opts=Object.keys(bosses).filter(allowedBoss).map(n=>'<option>'+n+'</option>').join('')
+ const opts=Object.keys(bosses).filter(allowedBoss).map(n=>'<button type="button" class="bossPick" data-boss="'+n+'" title="'+n+'" aria-label="'+n+'"><img alt="" src="'+bosses[n].img+'"></button>').join('')
  const templates=db.items.filter(x=>x.mode!=='once')
  show(existing?'일정 수정':'일정 추가',(!existing&&templates.length?'<div class="row"><select id="reuse"><option value="">기존 파티 불러오기</option>'+templates.map(i=>'<option value="'+i.id+'">'+esc(i.party+' · '+i.char)+'</option>').join('')+'</select></div>':'')+
  '<form id="edit"><div class="fields"><label>캐릭터<input id="char" required maxlength="18" list="chars"><datalist id="chars">'+names.map(n=>'<option value="'+esc(n)+'"></option>').join('')+'</datalist></label>'+
@@ -230,7 +239,7 @@ function edit(s,existing,template){
  '<div class="wide modes"><input type="hidden" id="mode"><button type="button" id="once">한 번만</button><button type="button" id="fixed">매주 고정</button></div>'+
  (recurring?'<label class="wide">변경 범위<select id="scope"><option value="one">이번 보스 회차만 (목~수)</option><option value="all">반복 일정 전체</option></select></label>':'')+
  '<label class="wide">메모<input id="memo" placeholder="결먹 등" maxlength="100"></label></div>'+
- '<div class="row"><select id="boss" aria-label="보스"><option value="">보스 선택</option>'+opts+'</select><select id="diff" aria-label="난이도" disabled><option value="">난이도 선택</option></select></div>'+
+ '<div class="bossPanel"><div id="boss">'+opts+'</div><div class="difficulty"><strong id="bossName">보스 선택</strong><div id="diff"></div><small>난이도 선택 시 바로 추가됩니다.</small></div></div>'+
  '<div class="row" id="chosen"></div><div class="hint" id="explain"></div><div class="row">'+(existing?'<button type="button" class="danger" id="del">삭제</button>':'')+'<button class="primary right">일정 저장</button></div></form>')
  if($('reuse'))$('reuse').onchange=e=>{const t=templates.find(x=>x.id===e.target.value);if(t)edit(s,null,t)}
  for(const f of ['party','char','memo'])$(f).value=src[f]||''
@@ -248,21 +257,33 @@ function edit(s,existing,template){
  }
  for(const f of ['mode','scope'])if($(f))$(f).onchange=change
  change()
- function choices(){$('chosen').innerHTML=list.map((p,i)=>icon(p,'data-i="'+i+'"')).join('')||'진행할 보스를 추가하세요.'}
+ let active=''
+ function choices(){
+ $('chosen').innerHTML=list.map((p,i)=>icon(p,'data-i="'+i+'"')).join('')||'진행할 보스를 추가하세요.'
+ for(const el of $('boss').children){
+ const n=el.dataset.boss,d=list.find(p=>p[0]===n)?.[1]
+ el.classList.toggle('active',active===n)
+ el.classList.toggle('picked',!!d)
+ el.title=n+(d?' · '+diff[d]:'')
+ }
+ $('bossName').textContent=active||'보스 선택'
+ $('diff').innerHTML=active?bosses[active].ds.map(d=>'<button type="button" class="levelBtn '+d+'" title="'+diff[d]+'" data-level="'+d+'" aria-pressed="'+list.some(p=>p[0]===active&&p[1]===d)+'">'+d+'</button>').join(''):''
+ }
+ function pick(d){
+ if(!active||!bosses[active].ds.includes(d))return
+ const i=list.findIndex(p=>p[0]===active)
+ if(i<0)list.push([active,d]);else list[i]=[active,d]
  choices()
+ }
+ $('boss').onclick=e=>{
+ const n=e.target.closest('[data-boss]')?.dataset.boss
+ if(!n)return
+ active=n
+ if(bosses[n].ds.length===1)pick(bosses[n].ds[0]);else choices()
+ }
+ $('diff').onclick=e=>pick(e.target.closest('[data-level]')?.dataset.level)
  $('chosen').onclick=e=>{const btn=e.target.closest('[data-i]');if(btn){list.splice(+btn.dataset.i,1);choices()}}
- $('boss').onchange=()=>{
- const b=bosses[$('boss').value]
- $('diff').disabled=!b
- $('diff').innerHTML='<option value="">난이도 선택</option>'+(b?b.ds.map(d=>'<option value="'+d+'">'+diff[d]+'</option>').join(''):'')
- }
- $('diff').onchange=()=>{
- const n=$('boss').value,d=$('diff').value
- if(!n||!d)return
- const i=list.findIndex(a=>a[0]===n)
- if(i<0)list.push([n,d]);else list[i]=[n,d]
- choices();$('boss').value='';$('boss').onchange()
- }
+ choices()
  function clearOverrides(){for(const k of Object.keys(db.over))if(k.startsWith(base.id+'@'))delete db.over[k]}
  function finish(){if(save()){modal.close();render()}}
  if(existing)$('del').onclick=()=>{
@@ -299,7 +320,7 @@ function settings(){
  show('환경설정','<div class="stack"><div class="prefLine"><span>한 주 기준</span><button id="sunFirst">일 ~ 토</button><button id="thuFirst">목 ~ 수</button></div>'+
  '<div class="prefLine"><label for="bg">달력 배경색</label><input type="color" id="bg"><label for="opacity">창 불투명도</label><input type="range" id="opacity" min="45" max="100"><output id="level"></output></div></div>'+
  '<div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div>'+
- '<div class="prefLine foot"><small>v1.3.1 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
+ '<div class="prefLine foot"><small>v1.3.2 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
  $('updateCheck').textContent=updateStatus
  $('updateCheck').onclick=()=>window.widget.checkUpdate()
  function markWeek(){
