@@ -23,4 +23,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          gh release create "v$version" dist/BossCalendarSetup.exe dist/BossCalendarSetup.exe.blockmap dist/latest.yml --target $env:GITHUB_SHA --title "보스 일정 캘린더 $version (테스트판)" --notes "배포자 X @S2_Bihye · Windows 11 x64 테스트판 · BossCalendarSetup.exe 설치"
+          gh release create "v$version" dist/BossCalendarSetup.exe dist/BossCalendarSetup.exe.blockmap dist/latest.yml --target $env:GITHUB_SHA --title "보스 일정 캘린더 $version (정식 배포)" --notes "배포자 X @S2_Bihye · Windows 11 x64 정식 배포 · 한 주 기준 선택, 주간 여백 수정, 우측 하단 위치 유지, 환경설정 개편 및 닫기 버튼 추가 · BossCalendarSetup.exe 설치"
