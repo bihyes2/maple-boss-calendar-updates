@@ -91,9 +91,9 @@ function setup(){
  try{
    tray=new Tray(image)
    tray.setToolTip(title)
-   tray.on('click',reveal)
+   tray.on('click',openCalendar)
    tray.setContextMenu(Menu.buildFromTemplate([
-    {label:'달력 열기',click:reveal},{label:'숨기기',click:()=>win.hide()},
+    {label:'달력 열기',click:openCalendar},{label:'업데이트 확인',click:()=>{reveal();checkUpdate('manual')}},{label:'숨기기',click:()=>win.hide()},
     {label:'위치 초기화',click:()=>{win.setBounds(fit({width:980,height:desired||760}));reveal()}},
     {type:'separator'},{label:'종료',click:()=>app.quit()}
    ]))
@@ -105,7 +105,7 @@ function setup(){
  win.on('blur',()=>{if(!quitting)bottom()})
  win.on('close',e=>{persist();if(!quitting&&tray){e.preventDefault();win.hide()}})
  screen.on('display-metrics-changed',resize);screen.on('display-removed',resize)
- win.once('ready-to-show',()=>{loaded=true;resize();win.showInactive();bottom()})
+ win.once('ready-to-show',()=>{loaded=true;resize();win.showInactive();bottom();setTimeout(()=>checkUpdate('open'),1200)})
  win.loadFile(path.join(__dirname,'calendar.html')).catch(err=>{dialog.showErrorBox(title,err.message);app.quit()})
 }
 function from(e){return win&&!win.isDestroyed()&&e.senderFrame===win.webContents.mainFrame}
@@ -129,20 +129,75 @@ ipcMain.on('widget:hide',e=>{if(from(e)){if(tray)win.hide();else win.minimize()}
 
 if(!app.requestSingleInstanceLock())app.quit()
 else{
- app.on('second-instance',reveal)
+ app.on('second-instance',()=>{reveal();checkUpdate('open')})
  app.on('before-quit',()=>{quitting=true;persist()})
  app.whenReady().then(setup).catch(e=>{dialog.showErrorBox(title,e.message);app.quit()})
 }
 
-if(app.isPackaged&&app.hasSingleInstanceLock())app.whenReady().then(()=>{
- const {autoUpdater:u}=require('electron-updater')
+
+const releases='https://github.com/bihyes2/maple-boss-calendar-updates/releases/latest/download/'
+let updater,busy=false,readyVersion='',lastOpen=0,manual=false
+function openCalendar(){reveal();checkUpdate('open')}
+function updateLabel(label){
+ if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('widget:update-status',label)
+}
+async function ask(message,detail,buttons){
+ const options={title:title+' · 업데이트',message,detail,buttons,cancelId:buttons.length-1,defaultId:0,noLink:true}
+ return (await (win&&!win.isDestroyed()&&win.isVisible()?dialog.showMessageBox(win,options):dialog.showMessageBox(options))).response
+}
+function getUpdater(){
+ if(updater)return updater
+ const u=require('electron-updater').autoUpdater
+ u.autoDownload=false
+ u.autoInstallOnAppQuit=false
+ u.disableDifferentialDownload=true
+ u.setFeedURL({provider:'generic',url:releases,useMultipleRangeRequest:false})
  u.on('error',e=>console.warn(e.message))
+ u.on('download-progress',p=>updateLabel('다운로드 '+Math.floor(p.percent)+'%'))
  u.on('before-quit-for-update',()=>{quitting=true;persist()})
- u.on('update-downloaded',async()=>{
-   const choice=await dialog.showMessageBox({message:'새 버전을 설치할까요?',detail:'설치 시 달력을 다시 시작합니다. 나중에 선택하면 종료 시 설치합니다.',buttons:['지금 설치','나중에'],cancelId:1})
-   if(!choice.response){quitting=true;persist();u.quitAndInstall()}
- })
- const check=()=>u.checkForUpdates().catch(e=>console.warn(e.message))
- setTimeout(check,10000)
- setInterval(check,6*3600000)
-})
+ updater=u
+ return u
+}
+async function checkUpdate(source){
+ if(!app.isPackaged||!loaded||quitting)return
+ if(source==='manual')manual=true
+ if(busy)return
+ if(source==='open'&&Date.now()-lastOpen<5000)return
+ busy=true;lastOpen=Date.now()
+ let retry=false
+ const current=app.getVersion()
+ try{
+   const u=getUpdater()
+   if(!readyVersion){
+     updateLabel('확인 중…')
+     const result=await u.checkForUpdates()
+     if(!result)throw Error('업데이트 정보를 받지 못했습니다.')
+     if(!result.isUpdateAvailable){
+       if(manual)await ask('최신 버전입니다.','현재 버전 v'+current,['확인'])
+       return
+     }
+     const latest=result.updateInfo.version
+     updateLabel('업데이트하기')
+     const choice=await ask('새 버전이 있어요.','현재 v'+current+' → 최신 v'+latest+'\n설치가 끝나면 달력이 다시 열립니다.',['업데이트하기','나중에'])
+     if(choice!==0)return
+     updateLabel('다운로드 중…')
+     await u.downloadUpdate()
+     readyVersion=latest
+   }
+   if(await ask('업데이트를 설치할까요?','v'+readyVersion+' 다운로드 완료 · 편집 중인 일정은 먼저 저장해 주세요.',['설치 후 다시 시작','나중에'])===0){
+     persist();quitting=true;u.quitAndInstall(false,true)
+   }
+ }catch(e){
+   quitting=false
+   if(source!=='timer'||manual){
+     const choice=await ask('업데이트를 완료하지 못했어요.','현재 v'+current+' · '+String(e.message).split('\n')[0].split('?')[0].slice(0,140),['다시 시도','설치 파일 받기','닫기'])
+     if(choice===0)retry=true
+     if(choice===1)await shell.openExternal(releases+'BossCalendarSetup.exe').catch(()=>dialog.showErrorBox(title,'GitHub Releases에서 BossCalendarSetup.exe를 받아 주세요.'))
+   }
+ }finally{
+   busy=false;manual=false;updateLabel(readyVersion?'설치하기':'업데이트 확인')
+   if(retry)setTimeout(()=>checkUpdate('manual'),100)
+ }
+}
+ipcMain.on('widget:update',e=>{if(from(e))checkUpdate('manual')})
+if(app.isPackaged&&app.hasSingleInstanceLock())setInterval(()=>checkUpdate('timer'),6*3600000)
