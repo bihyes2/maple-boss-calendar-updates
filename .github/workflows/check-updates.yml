@@ -1,0 +1,52 @@
+name: Verify existing Windows updater
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/check-updates.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v1.2.4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Test public feed in packaged older client
+        shell: pwsh
+        run: |
+          node prepare.cjs
+          @'
+          const {app}=require('electron')
+          const fs=require('fs')
+          app.requestSingleInstanceLock()
+          const report=(...parts)=>fs.appendFileSync(process.env.CHECK_LOG,parts.join(' ')+'\n')
+          app.whenReady().then(async()=>{
+            const u=require('electron-updater').autoUpdater
+            u.logger={info:report,warn:report,error:report,debug:()=>{}}
+            u.autoInstallOnAppQuit=false
+            u.on('error',e=>report('ERROR',e.message))
+            report('installed',app.getVersion(),app.isPackaged,app.hasSingleInstanceLock())
+            const result=await u.checkForUpdates()
+            report('latest',result?.updateInfo?.version,'available',result?.isUpdateAvailable)
+            if(!result?.downloadPromise)throw Error('Expected download')
+            const files=await result.downloadPromise
+            report('VERIFIED',files.length)
+            app.exit(0)
+          }).catch(e=>{report('ERROR',e.stack);app.exit(1)})
+          '@ | Set-Content main.js -Encoding utf8
+          npx electron-builder --win --dir --x64 --publish never
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Content dist/win-unpacked/resources/app-update.yml
+          $env:CHECK_LOG = Join-Path $env:RUNNER_TEMP 'calendar-check.log'
+          $exe = Get-ChildItem dist/win-unpacked/*.exe | Select-Object -First 1
+          $proc = Start-Process $exe.FullName -PassThru
+          $done = $proc.WaitForExit(100000)
+          Get-Content $env:CHECK_LOG | ForEach-Object { $_ -replace '\?[^ ]+', '?...' }
+          if (!$done -or $proc.ExitCode -ne 0) { exit 1 }
