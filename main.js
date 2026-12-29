@@ -8,12 +8,13 @@ fs.mkdirSync(path.join(app.getPath('appData'),'MapleBossWidget'),{recursive:true
 app.setPath('userData',path.join(app.getPath('appData'),'MapleBossWidget'))
 app.setAppUserModelId('com.bihyes.bosswidget')
 const config=path.join(app.getPath('userData'),'widget.json')
-let win,tray,quitting=false,loaded=false,dragging=false,timer,shrink,desired=0
+let win,tray,quitting=false,loaded=false,dragging=false,timer,shrink,desired=0,viewWeek=null
 let pref={width:980,height:760,hideTask:true,opacity:97,desktop:true}
 try{Object.assign(pref,JSON.parse(fs.readFileSync(config,'utf8')))}catch{}
 function persist(){
  if(!win||win.isDestroyed()||win.isMinimized())return
  Object.assign(pref,win.getBounds())
+ if(viewWeek!==null)pref[viewWeek?'weekHeight':'monthHeight']=pref.height
  try{fs.mkdirSync(path.dirname(config),{recursive:true});fs.writeFileSync(config+'.tmp',JSON.stringify(pref));fs.renameSync(config+'.tmp',config)}catch{}
 }
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
@@ -42,7 +43,11 @@ function schedule(){
 function resize(){
  if(!win||win.isDestroyed()||win.isMinimized()||dragging)return
  const before=win.getBounds()
- const after=fit({...before,height:desired||before.height})
+ const area=screen.getDisplayMatching(before).workArea
+ const height=clamp(desired||before.height,560,area.height)
+ const width=clamp(before.width,760,area.width)
+ const after=fit({width,height,x:before.x+before.width-width,y:before.y+before.height-height})
+ desired=0
  if(Object.keys(after).some(k=>after[k]!==before[k]))win.setBounds(after)
 }
 function syncWindow(){
@@ -119,13 +124,20 @@ ipcMain.handle('widget:settings',(e,patch)=>{
  }
  return settings()
 })
-ipcMain.on('widget:layout',(e,h,pin)=>{
- if(!from(e)||!Number.isFinite(h))return
- desired=0
+ipcMain.on('widget:layout',(e,weekly,pin)=>{
+ if(!from(e)||typeof weekly!=='boolean')return
+ if(viewWeek!==weekly){
+   const current=win.getBounds().height
+   if(viewWeek!==null)pref[viewWeek?'weekHeight':'monthHeight']=current
+   const target=pref[weekly?'weekHeight':'monthHeight']
+   desired=Number.isInteger(target)?target:weekly?560:Math.max(current,viewWeek===null?current:760)
+   viewWeek=weekly
+   if(loaded)resize()
+ }
  if(win.isAlwaysOnTop()!==!!pin)win.setAlwaysOnTop(!!pin)
  if(loaded)bottom()
 })
-ipcMain.on('widget:hide',e=>{if(from(e)){if(tray)win.hide();else win.minimize()}})
+ipcMain.on('widget:close',e=>{if(from(e))app.quit()})
 
 if(!app.requestSingleInstanceLock())app.quit()
 else{
