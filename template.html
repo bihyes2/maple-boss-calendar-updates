@@ -53,9 +53,14 @@ header,#grid,#tip{zoom:var(--scale)}
 .drow button:hover{background:#383e60}
 .drow button.today{border-color:#ffb4d6}
 #days button small{font-size:10px;color:inherit}
+#tip{display:flex;gap:8px;align-items:center}
+#order{margin-left:auto;display:flex;gap:3px}
+#order button{padding:5px 10px;font-size:12px;color:#ebe5ff}
+#order button[aria-pressed=true]{background:var(--lav);color:#201931;font-weight:bold}
+@media(max-width:900px),(max-height:640px){#tip>span{display:none}#tip{padding:2px 8px 4px}}
 </style>
 <header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
-<div id="frame"><main id="grid"></main></div><div id="tip">날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</div>
+<div id="frame"><main id="grid"></main></div><div id="tip"><span>날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</span><div id="order" role="group" aria-label="일정 정렬"><button id="byChar">캐릭터별</button><button id="byTime">시간대별</button></div></div>
 <dialog id="modal"></dialog><div id="toast"></div><script>
 const bosses=__CATALOG__
 const $=id=>document.getElementById(id),pad=v=>String(v).padStart(2,'0'),key='maple-boss-calendar-v1'
@@ -87,15 +92,26 @@ function icon(v,action='',done=false){
  const [n,d]=v,info=diff[d]+' '+n
  return '<button type="button" title="'+info+'" aria-label="'+info+'" class="icon '+d+(done?' done':'')+'" '+action+'><img src="'+bosses[n].img+'"><b>'+d+'</b></button>'
 }
+function dayGroups(s){
+ const rows=onDay(s)
+ if(db.order==='time')return rows.map(item=>[item.char,[item]])
+ const groups=new Map()
+ for(const item of rows){if(!groups.has(item.char))groups.set(item.char,[]);groups.get(item.char).push(item)}
+ return groups
+}
+function setOrder(order){db.order=order;save();render()}
+$('byChar').onclick=()=>setOrder('char')
+$('byTime').onclick=()=>setOrder('time')
 function render(){
+ $('byChar').setAttribute('aria-pressed',String(db.order!=='time'))
+ $('byTime').setAttribute('aria-pressed',String(db.order==='time'))
  const [a,z]=limits()
  $('caption').textContent=week?a.slice(5).replace('-','.')+' ~ '+z.slice(5).replace('-','.'):focusDay.slice(0,4)+'년 '+Number(focusDay.slice(5,7))+'월'
  $('month').classList.toggle('on',!week);$('week').classList.toggle('on',week)
  const cls=i=>i===2?'sat':i===3?'sun':''
  let html=[...'목금토일월화수'].map((v,i)=>'<div class="weekday '+cls(i)+'">'+v+'</div>').join('')
  for(let s=a;s<=z;s=shift(s,1)){
- const groups=new Map()
- for(const item of onDay(s)){if(!groups.has(item.char))groups.set(item.char,[]);groups.get(item.char).push(item)}
+ const groups=dayGroups(s)
  html+='<div class="day '+(s===now()?'today ':'')+(!week&&s.slice(0,7)!==focusDay.slice(0,7)?'dim':'')+'" data-date="'+s+'"><button class="date '+cls((local(s).getDay()+3)%7)+'">'+Number(s.slice(-2))+(s===now()?'<span>오늘</span>':'')+'<i>＋</i></button>'
  for(const [char,items] of groups){
  html+='<div class="group" style="--tone:'+db.colors[char]+'"><div class="person" data-edit="'+items[0].id+'">'+esc(char)+'</div>'
