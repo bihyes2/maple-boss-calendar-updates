@@ -299,7 +299,7 @@ function settings(){
  show('환경설정','<div class="stack"><div class="prefLine"><span>한 주 기준</span><button id="sunFirst">일 ~ 토</button><button id="thuFirst">목 ~ 수</button></div>'+
  '<div class="prefLine"><label for="bg">달력 배경색</label><input type="color" id="bg"><label for="opacity">창 불투명도</label><input type="range" id="opacity" min="45" max="100"><output id="level"></output></div></div>'+
  '<div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div>'+
- '<div class="prefLine foot"><small>v1.3.0 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
+ '<div class="prefLine foot"><small>v1.3.1 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
  $('updateCheck').textContent=updateStatus
  $('updateCheck').onclick=()=>window.widget.checkUpdate()
  function markWeek(){
