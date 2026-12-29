@@ -69,7 +69,7 @@ header,#grid,#tip{zoom:var(--scale)}
 #grid .slot .icon b{bottom:-2px;right:-1px;min-width:10px;padding:0 1px;font:bold 9px/10px Arial;letter-spacing:-.3px}
 #grid .slot .icon.EX b{font-size:8px}
 </style>
-<header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
+<header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="updateCheck" title="새 버전 확인">업데이트 확인</button><button id="prefs" title="환경설정">⚙</button></div></header>
 <div id="frame"><main id="grid"></main></div><div id="tip"><span>날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</span><div id="order" role="group" aria-label="일정 정렬"><button id="byChar">캐릭터별</button><button id="byTime">시간대별</button></div></div>
 <dialog id="modal"></dialog><div id="toast"></div><script>
 const bosses=__CATALOG__
@@ -79,6 +79,8 @@ const date=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),l
 const modal=$('modal'),colors=['#ffb4d6','#8adddf','#ccb6ff','#ffd194','#abe0aa']
 const hide=document.createElement('button')
 hide.textContent='─';hide.title='트레이로 숨기기';hide.onclick=()=>window.widget.hide()
+$('updateCheck').onclick=()=>window.widget.checkUpdate()
+window.widget.onUpdateStatus(label=>{$('updateCheck').textContent=label})
 $('prefs').after(hide)
 document.querySelector('h1').title='여기를 드래그해 이동하세요'
 let focusDay=now(),week=false,bell=0,db={items:[],over:{},done:{},colors:{},pin:false},toastTimer,broken=false
@@ -281,8 +283,8 @@ function sample(){
  focusDay=a;week=false;save();render()
 }
 function settings(){
- show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>보스 일정 캘린더 · 1.2.5 테스트판</small>')
- modal.lastElementChild.textContent='보스 일정 캘린더 · 1.2.5 테스트판 · 배포자 X @S2_Bihye'
+ show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>보스 일정 캘린더 · 1.2.6 테스트판</small>')
+ modal.lastElementChild.textContent='보스 일정 캘린더 · 1.2.6 테스트판 · 배포자 X @S2_Bihye'
  const controls=document.createElement('div')
  controls.className='stack'
  controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label>창 불투명도 <output id="level"></output><input type="range" id="opacity" min="45" max="100"></label>'
