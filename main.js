@@ -1,5 +1,5 @@
 'use strict'
-const {app,BrowserWindow,Tray,Menu,screen,ipcMain,Notification,dialog,nativeImage}=require('electron')
+const {app,BrowserWindow,Tray,Menu,screen,ipcMain,dialog,nativeImage}=require('electron')
 const fs=require('node:fs'),path=require('node:path')
 const {execFile}=require('node:child_process')
 const title='메이플 보스 일정'
@@ -20,7 +20,7 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
 function fit(bounds){
  const saved=Number.isInteger(bounds.x)&&Number.isInteger(bounds.y)
  const area=(saved?screen.getDisplayMatching(bounds):screen.getPrimaryDisplay()).workArea
- const width=clamp(bounds.width,720,area.width),height=clamp(bounds.height,390,area.height)
+ const width=clamp(bounds.width,760,area.width),height=clamp(bounds.height,560,area.height)
  const x=clamp(saved?bounds.x:area.x+area.width-width-24,area.x,area.x+area.width-width)
  const y=clamp(saved?bounds.y:area.y+22,area.y,area.y+area.height-height)
  return {x,y,width,height}
@@ -54,7 +54,7 @@ function settings(){
 }
 function setup(){
  const image=nativeImage.createFromPath(path.join(__dirname,'calendar.png'))
- win=new BrowserWindow({...fit(pref),title,icon:image,show:false,frame:false,transparent:true,backgroundColor:'#00000000',resizable:true,minWidth:720,minHeight:390,maximizable:false,fullscreenable:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}})
+ win=new BrowserWindow({...fit(pref),title,icon:image,show:false,frame:false,transparent:true,backgroundColor:'#00000000',resizable:true,minWidth:760,minHeight:560,maximizable:false,fullscreenable:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}})
  win.setMenu(null)
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
@@ -92,15 +92,12 @@ ipcMain.handle('widget:settings',(e,patch)=>{
 })
 ipcMain.on('widget:layout',(e,h,pin)=>{
  if(!from(e)||!Number.isFinite(h))return
- desired=h?clamp(Math.ceil(h),390,50000):0
+ desired=0
  if(win.isAlwaysOnTop()!==!!pin)win.setAlwaysOnTop(!!pin)
- if(loaded){resize();bottom()}
+ if(loaded)bottom()
 })
 ipcMain.on('widget:hide',e=>{if(from(e)){if(tray)win.hide();else win.minimize()}})
-ipcMain.on('widget:notify',(e,body)=>{
- if(!from(e)||typeof body!=='string')return
- if(Notification.isSupported()){const n=new Notification({title,body:body.slice(0,250)});n.on('click',reveal);n.show()}
-})
+
 if(!app.requestSingleInstanceLock())app.quit()
 else{
  app.on('second-instance',reveal)
