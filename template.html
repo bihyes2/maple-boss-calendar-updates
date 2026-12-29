@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보스 일정</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보스 일정 캘린더</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111526;color:#f1f2ff;font:14px "Malgun Gothic",sans-serif;color-scheme:dark;--lav:#bda8ff;--edge:#333952}button,input,select{font:inherit;color:inherit;background:#22283e;border:1px solid #404860;border-radius:8px;padding:8px;min-width:0}button{cursor:pointer;font-weight:600}button:hover,.day:hover{border-color:var(--lav);background:#313754}button:disabled{opacity:.45;cursor:default}button.on,.primary{background:var(--lav);color:#211834;border-color:transparent}header,.flex,.nav,.head,.slot,.person,.row{display:flex;align-items:center;gap:6px}header{justify-content:space-between;padding:14px 12px;background:linear-gradient(120deg,#252744,#171b31);position:sticky;top:0;z-index:3;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:18px;color:#ebe5ff}h1 span{color:var(--lav)}h2{font-size:18px}#caption{font-size:16px;min-width:116px;text-align:center}.nav button{padding:6px 10px}
 #grid{display:grid;grid-template-columns:repeat(7,minmax(132px,1fr));padding:0 8px 9px;min-width:940px}.weekday{text-align:center;font-size:13px;padding:9px;font-weight:bold;color:#b0b8d7}.day{min-height:128px;border:1px solid #2c3149;padding:4px;background:#171b2e;cursor:pointer}.week .day{min-height:270px}.day.dim{background:#121625}.dim .date{opacity:.48}.day.today{background:#24223e;box-shadow:inset 0 0 0 1px var(--lav)}.date{font-size:13px;background:none;border:0;padding:2px 5px;display:flex;width:100%;justify-content:space-between;align-items:center}.date span{font-size:11px;color:var(--lav)}.date i{opacity:0;font-style:normal}.day:hover i{opacity:1}.sat{color:#86baff}.sun{color:#ff9ba9}
@@ -54,7 +54,7 @@ header,#grid,#tip{zoom:var(--scale)}
 .drow button.today{border-color:#ffb4d6}
 #days button small{font-size:10px;color:inherit}
 </style>
-<header><h1><span>▦</span> 보스 일정</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
+<header><h1><span>▦</span> 보스 일정 캘린더</h1><div class="nav"><button id="prev">‹</button><b id="caption"></b><button id="next">›</button><button id="today">오늘</button></div><div class="flex"><button id="week">주간</button><button id="month">월간</button><button id="add" class="primary">＋ 일정 추가</button><button id="prefs" title="환경설정">⚙</button></div></header>
 <div id="frame"><main id="grid"></main></div><div id="tip">날짜 클릭 · 일정 추가　 /　시간·닉네임 클릭 · 수정　 /　보스 클릭 · 완료</div>
 <dialog id="modal"></dialog><div id="toast"></div><script>
 const bosses=__CATALOG__
@@ -251,8 +251,8 @@ function sample(){
  focusDay=a;week=false;save();render()
 }
 function settings(){
- show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>메이플 보스 일정 · 1.0 테스트판</small>')
- modal.lastElementChild.textContent='메이플 보스 일정 · 독립 위젯 1.2.3 테스트판'
+ show('환경설정','<div class="stack"><label>달력 배경색<input type="color" id="bg"></label><button id="resetBg">기본 색상으로</button><label><input type="checkbox" id="pin"> 항상 위에 표시</label><small>이번 주 기준은 목요일~수요일입니다.</small></div><div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div><small>보스 일정 캘린더 · 1.2.4 테스트판</small>')
+ modal.lastElementChild.textContent='보스 일정 캘린더 · 1.2.4 테스트판 · 배포자 X @S2_Bihye'
  const controls=document.createElement('div')
  controls.className='stack'
  controls.innerHTML='<label><input type="checkbox" id="desktop"> 바탕화면 모드 · 다른 창을 선택하면 뒤로</label><label><input type="checkbox" id="hideTask"> 작업 표시줄 숨기기</label><label><input type="checkbox" id="startup"> Windows 로그인 시 자동 실행</label><label>창 불투명도 <output id="level"></output><input type="range" id="opacity" min="45" max="100"></label>'
