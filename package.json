@@ -1,6 +1,6 @@
 {
   "name": "maple-boss-widget",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Maple Boss Calendar TEST",
   "author": "bihyes2",
   "main": "main.js",
@@ -25,7 +25,10 @@
     ],
     "nsis": {
       "artifactName": "BossCalendarSetup.exe",
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "installerIcon": "app.ico",
+      "uninstallerIcon": "app.ico",
+      "installerHeaderIcon": "app.ico"
     },
     "publish": [
       {
@@ -33,6 +36,9 @@
         "owner": "bihyes2",
         "repo": "maple-boss-calendar-updates"
       }
-    ]
+    ],
+    "win": {
+      "icon": "app.ico"
+    }
   }
 }
