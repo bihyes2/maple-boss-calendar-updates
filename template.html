@@ -80,7 +80,7 @@ body{clip-path:inset(0 round 17px)}
 .foot{justify-content:space-between;border-top:1px solid #454967;padding-top:12px;margin-bottom:0}
 .foot small{font-size:12px;color:#bfc6dd}
 .bossPanel{display:flex;gap:18px;background:#111528;border-radius:12px;padding:12px;margin-top:12px;align-items:center}
-#boss{display:grid;grid-template-columns:repeat(5,36px);gap:5px}
+#boss{display:grid;grid-template-columns:repeat(6,36px);gap:5px}
 .bossPick{padding:3px;position:relative;display:grid;place-items:center;height:36px}
 .bossPick img{width:28px;height:28px;border-radius:5px;image-rendering:pixelated}
 .bossPick.picked:after{content:'✓';position:absolute;bottom:-2px;right:-2px;border-radius:50%;background:#a9f2da;color:#132033;font:bold 11px/14px Arial;width:14px}
@@ -185,7 +185,7 @@ function show(title,body){
  modal.innerHTML='<div class="head"><h2>'+esc(title)+'</h2><button id="close">닫기</button></div>'+body
  $('close').onclick=()=>modal.close();if(!modal.open)modal.showModal();modal.scrollTop=0
 }
-const allowedBoss=n=>!['힐데','메이린','카이'].includes(n)
+const allowedBoss=n=>!['힐데','메이린','카이','자쿰','매그너스','파풀라투스','피에르','반반','블러디 퀸','벨룸'].includes(n)
 function setupPickers(time){
  const parts=time.split(':')
  ;['hour','minute'].forEach((k,i)=>{
@@ -320,7 +320,7 @@ function settings(){
  show('환경설정','<div class="stack"><div class="prefLine"><span>한 주 기준</span><button id="sunFirst">일 ~ 토</button><button id="thuFirst">목 ~ 수</button></div>'+
  '<div class="prefLine"><label for="bg">달력 배경색</label><input type="color" id="bg"><label for="opacity">창 불투명도</label><input type="range" id="opacity" min="45" max="100"><output id="level"></output></div></div>'+
  '<div class="row"><button id="backup">백업 저장</button><button id="restore">백업 복원</button><input type="file" id="file" hidden accept=".json">'+(!db.items.length?'<button id="sample">예시 일정 넣기</button>':'')+'</div>'+
- '<div class="prefLine foot"><small>v1.3.2 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
+ '<div class="prefLine foot"><small>v1.3.3 정식 배포 · 배포자 X @S2_Bihye</small><button id="updateCheck">업데이트 확인</button></div>')
  $('updateCheck').textContent=updateStatus
  $('updateCheck').onclick=()=>window.widget.checkUpdate()
  function markWeek(){
