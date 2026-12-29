@@ -50,9 +50,22 @@ function resize(){
  desired=0
  if(Object.keys(after).some(k=>after[k]!==before[k]))win.setBounds(after)
 }
+function roundWindow(){
+ if(process.platform!=='win32'||!win||win.isDestroyed()||win.isMinimized())return
+ const [width,height]=win.getSize()
+ if(width<40||height<40)return
+ const r=18,rects=[{x:0,y:r,width,height:height-2*r}]
+ for(let y=0;y<r;y++){
+   const x=Math.round(r-Math.sqrt(r*r-(r-y-.5)**2))
+   const band={x,y,width:width-2*x,height:1}
+   rects.push(band,{...band,y:height-1-y})
+ }
+ win.setShape(rects)
+}
 function syncWindow(){
  win.setSkipTaskbar(pref.hideTask&&!!tray)
  win.setOpacity(pref.opacity/100)
+ roundWindow()
 }
 function settings(){
  return {...pref,startup:app.getLoginItemSettings({path:process.execPath}).openAtLogin}
@@ -88,7 +101,7 @@ function migrateDesktop(){
 function setup(){
  try{migrateDesktop()}catch(e){console.warn(e.message)}
  const image=nativeImage.createFromPath(path.join(__dirname,'calendar.png'))
- win=new BrowserWindow({...fit(pref),title,icon:image,show:false,frame:false,transparent:true,backgroundColor:'#00000000',resizable:true,minWidth:760,minHeight:560,maximizable:false,fullscreenable:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}})
+ win=new BrowserWindow({...fit(pref),title,icon:image,show:false,frame:false,hasShadow:false,transparent:true,backgroundColor:'#00000000',resizable:true,minWidth:760,minHeight:560,maximizable:false,fullscreenable:false,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}})
  win.setMenu(null)
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
@@ -104,13 +117,15 @@ function setup(){
    ]))
  }catch{tray=null}
  syncWindow()
- win.on('move',schedule);win.on('resize',schedule)
+ win.on('move',schedule);win.on('resize',()=>{roundWindow();schedule()})
+ win.on('show',roundWindow);win.on('restore',roundWindow)
+ screen.on('display-metrics-changed',roundWindow)
  win.on('will-resize',()=>{dragging=true;clearTimeout(shrink);shrink=setTimeout(()=>{dragging=false;resize()},400)})
  win.on('resized',()=>{dragging=false;resize()})
  win.on('blur',()=>{if(!quitting)bottom()})
  win.on('close',e=>{persist();if(!quitting&&tray){e.preventDefault();win.hide()}})
  screen.on('display-metrics-changed',resize);screen.on('display-removed',resize)
- win.once('ready-to-show',()=>{loaded=true;resize();win.showInactive();bottom();setTimeout(()=>checkUpdate('open'),1200)})
+ win.once('ready-to-show',()=>{loaded=true;resize();roundWindow();win.showInactive();bottom();setTimeout(()=>checkUpdate('open'),1200)})
  win.loadFile(path.join(__dirname,'calendar.html')).catch(err=>{dialog.showErrorBox(title,err.message);app.quit()})
 }
 function from(e){return win&&!win.isDestroyed()&&e.senderFrame===win.webContents.mainFrame}
